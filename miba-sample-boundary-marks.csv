@@ -1,0 +1,16 @@
+id,name,lat,lon,crs,orig_x,orig_y,status,boundary_type,state_from,state_to,remarks
+BM-INT-001,International Pillar 1 (Padang Besar),6.6623,100.3194,wgs84,100.3194,6.6623,current,international,Perlis,Thailand,Joint Malaysia-Thailand boundary marker (WGS84)
+BM-INT-002,International Pillar 2 (Bukit Kayu Hitam),6.4521,100.4187,gdm2000,100.4187,6.4521,current,international,Kedah,Thailand,Good condition (GDM2000)
+BM-INT-003,International Pillar 3 (Rantau Panjang),6.0214,101.9721,wgs84,101.9721,6.0214,refix,international,Kelantan,Thailand,Needs paint and vegetation clearing.
+BM-INT-004,International Pillar 4 (Pengkalan Hulu),5.7128,100.9824,wgs84,100.9824,5.7128,missing,international,Perak,Thailand,Marker not located during 2024 survey.
+BM-INT-005,International Pillar 5 (Jeli),5.7019,101.8421,wgs84,101.8421,5.7019,current,international,Kelantan,Thailand,Recently refurbished.
+BM-ST-011,Kedah-Perlis Boundary Mark A,6.4321,100.1823,wgs84,100.1823,6.4321,current,state,Kedah,Perlis,State boundary along main road.
+BM-ST-012,Kedah-Perlis Boundary Mark B,6.3887,100.2459,wgs84,100.2459,6.3887,current,state,Kedah,Perlis,Pillar in oil palm estate.
+BM-ST-021,Kedah-Perak Boundary 01,5.8923,100.7124,rso_geocentric,850234.5,134567.8,refix,state,Kedah,Perak,Example using RSO Geocentric (approx values)
+BM-ST-022,Kedah-Perak Boundary 02,5.7543,100.8231,wgs84,100.8231,5.7543,current,state,Kedah,Perak,Good condition.
+BM-ST-031,Kelantan-Terengganu Mark 1,5.3128,102.4512,wgs84,102.4512,5.3128,current,state,Kelantan,Terengganu,Along Sungai Golok tributary.
+BM-ST-032,Kelantan-Terengganu Mark 2,5.1892,102.5678,wgs84,102.5678,5.1892,missing,state,Kelantan,Terengganu,Reported missing by local survey team.
+BM-ST-041,Pahang-Terengganu BM-01,4.5211,102.9876,wgs84,102.9876,4.5211,current,state,Pahang,Terengganu,On main trunk road shoulder.
+BM-ST-042,Pahang-Terengganu BM-02,4.4123,103.1124,wgs84,103.1124,4.4123,refix,state,Pahang,Terengganu,Needs refixing - erosion area.
+BM-ST-051,Selangor-Negeri Sembilan 01,2.9123,101.8234,mrt48,812345.6,345678.9,current,state,Selangor,Negeri Sembilan,Example using MRT 48 (approx values)
+BM-ST-061,Johor-Melaka Border Marker,2.3421,102.5678,wgs84,102.5678,2.3421,current,state,Johor,Melaka,Updated coordinates from 2025 survey.

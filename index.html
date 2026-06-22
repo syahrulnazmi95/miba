@@ -1,0 +1,2655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiBA • Malaysia Intelligence Boundary App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- PDF Export Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <!-- Proj4 for coordinate transformations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.2/proj4.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #0f172a;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+
+        .map-container {
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.1);
+        }
+
+        .boundary-marker {
+            border: 3px solid white;
+            box-shadow: 0 2px 4px rgb(0 0 0 / 0.2);
+        }
+
+        .status-current { background-color: #22c55e; }
+        .status-missing { background-color: #ef4444; }
+        .status-refix { background-color: #f59e0b; }
+
+        .nav-tab {
+            transition: all .1s ease;
+        }
+        .nav-tab.active {
+            background-color: #166534;
+            color: white;
+            border-radius: 9999px;
+            padding-left: 1.1rem;
+            padding-right: 1.1rem;
+        }
+
+        .section {
+            display: none;
+        }
+        .section.active {
+            display: block;
+        }
+
+        .data-table {
+            font-size: 0.875rem;
+        }
+
+        .data-table th {
+            background-color: #f8fafc;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .stat-card {
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-1px);
+        }
+
+        .filter-pill {
+            transition: all 0.1s ease;
+        }
+
+        .filter-pill.active {
+            background-color: #0f172a;
+            color: white;
+            border-color: #0f172a;
+        }
+
+        .marker-popup {
+            min-width: 240px;
+        }
+
+        .app-header {
+            background: linear-gradient(90deg, #0f172a 0%, #1e2937 100%);
+        }
+
+        .geo-info {
+            font-size: 0.75rem;
+            background: #f1f5f9;
+            padding: 1px 8px;
+            border-radius: 9999px;
+        }
+
+        .boundary-line {
+            stroke: #64748b;
+            stroke-width: 3;
+            stroke-opacity: 0.6;
+            stroke-dasharray: 6, 4;
+        }
+
+        .custom-control {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgb(15 23 42 / 0.08);
+        }
+
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+            gap: 8px;
+        }
+        
+        .photo-thumb {
+            width: 68px;
+            height: 68px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+            cursor: pointer;
+            transition: transform .1s ease;
+        }
+        .photo-thumb:hover {
+            transform: scale(1.03);
+            border-color: #166534;
+        }
+        
+        .photo-remove {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: #ef4444;
+            color: white;
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+        }
+        
+        .photo-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.95);
+            z-index: 99999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .lightbox.active {
+            display: flex;
+        }
+        .lightbox img {
+            max-height: 85vh;
+            max-width: 95vw;
+            border-radius: 12px;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+        }
+
+        .bulk-toolbar {
+            background: #0f172a;
+            color: white;
+            border-radius: 9999px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+
+        .status-pill {
+            font-size: 10px;
+            padding: 1px 9px;
+            border-radius: 9999px;
+            font-weight: 600;
+        }
+
+        .role-badge {
+            font-size: 10px;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .role-admin {
+            background: #166534;
+            color: #86efac;
+        }
+        .role-user {
+            background: #334155;
+            color: #cbd5e1;
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+    <!-- Header -->
+    <header class="app-header text-white shadow-lg">
+        <div class="max-w-screen-2xl mx-auto">
+            <div class="px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-x-4">
+                    <div class="flex items-center gap-x-3">
+                        <div class="w-11 h-11 bg-emerald-500 rounded-2xl flex items-center justify-center">
+                            <i class="fa-solid fa-map-location-dot text-white text-3xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-display text-3xl font-semibold tracking-tighter">MiBA</h1>
+                            <p class="text-emerald-400 text-xs tracking-[2px] font-medium -mt-1">Malaysia Intelligence Boundary App</p>
+                        </div>
+                    </div>
+                    <div class="hidden md:flex items-center text-xs px-3 py-1 bg-white/10 rounded-full">
+                        <div class="flex items-center gap-x-1.5">
+                            <i class="fa-solid fa-globe fa-sm"></i>
+                            <span class="font-medium">Malaysia • State &amp; International Boundaries</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-x-2">
+                    <!-- RBAC Role Display -->
+                    <div onclick="showLoginModal()" class="flex items-center gap-x-2 cursor-pointer px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-2xl text-xs transition">
+                        <div>
+                            <span class="text-slate-300 text-xs">Role:</span>
+                            <span id="current-role-badge" class="role-badge role-user ml-1.5">USER</span>
+                        </div>
+                        <i class="fa-solid fa-sign-in-alt text-emerald-400"></i>
+                    </div>
+
+                    <!-- Global PDF Report (available to all) -->
+                    <button onclick="exportPDFReport(false)" 
+                            class="flex items-center gap-x-2 px-3.5 py-1.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span class="hidden sm:inline">PDF Report</span>
+                    </button>
+                    
+                    <div class="text-right text-xs leading-tight hidden md:block">
+                        <div class="text-emerald-400 font-medium">MiBA v1.3.1</div>
+                        <div class="text-slate-400">Ready for hosting</div>
+                    </div>
+
+                    <!-- Deploy helper (only shown when running locally) -->
+                    <a href="https://github.com/new" target="_blank" 
+                       id="deploy-btn"
+                       class="hidden md:flex items-center gap-x-1.5 px-3 py-1 text-xs bg-white/10 hover:bg-white/20 rounded-2xl text-white transition"
+                       onclick="if (location.protocol === 'file:') { /* open github */ } else { this.style.display='none'; }">
+                        <i class="fa-solid fa-upload fa-sm"></i>
+                        <span class="text-xs">Deploy</span>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Navigation Tabs -->
+            <div class="px-6 pb-1 flex items-center gap-x-1 border-t border-white/10">
+                <button onclick="switchSection('map-section')" 
+                        class="nav-tab flex items-center gap-x-2 px-5 py-2.5 text-sm font-medium active text-white" id="tab-map">
+                    <i class="fa-solid fa-map fa-fw"></i>
+                    <span>Map View</span>
+                </button>
+                <button onclick="switchSection('list-section')" 
+                        class="nav-tab flex items-center gap-x-2 px-5 py-2.5 text-sm font-medium text-slate-300 hover:text-white" id="tab-list">
+                    <i class="fa-solid fa-list fa-fw"></i>
+                    <span>Boundary List</span>
+                </button>
+                <button onclick="switchSection('upload-section')" 
+                        class="nav-tab flex items-center gap-x-2 px-5 py-2.5 text-sm font-medium text-slate-300 hover:text-white" id="tab-upload">
+                    <i class="fa-solid fa-upload fa-fw"></i>
+                    <span>Upload Data</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Online / Demo Notice -->
+    <div id="hosted-notice" class="hidden bg-amber-50 border-b border-amber-200 text-amber-800 text-xs py-2 px-6">
+        <div class="max-w-screen-2xl mx-auto flex items-center justify-between">
+            <div>
+                <strong>Hosted Demo:</strong> This app is running online. 
+                All data is saved only in <span class="font-semibold">this browser</span>. 
+                Use Export (CSV/GeoJSON) to move data between devices.
+            </div>
+            <button onclick="document.getElementById('hosted-notice').classList.add('hidden')" 
+                    class="text-amber-600 hover:text-amber-800 px-2">×</button>
+        </div>
+    </div>
+
+    <div class="max-w-screen-2xl mx-auto px-6 pt-5 pb-8">
+        
+        <!-- MAP SECTION -->
+        <div id="map-section" class="section active">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                
+                <!-- Map -->
+                <div class="xl:col-span-8">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <div>
+                            <h2 class="text-xl font-semibold text-slate-800">Boundary Marks Map</h2>
+                            <p class="text-slate-500 text-sm">Base map = OpenStreetMap (Web Mercator). All markers placed using <strong>WGS84</strong> after conversion from your selected CRS.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="fitMapToMarkers()" 
+                                    class="px-3 py-1.5 text-xs bg-white hover:bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-x-2 text-slate-700 transition">
+                                <i class="fa-solid fa-expand"></i>
+                                <span class="hidden sm:inline">Fit All</span>
+                            </button>
+                            <button onclick="toggleBoundaryLines()" 
+                                    class="px-3 py-1.5 text-xs bg-white hover:bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-x-2 text-slate-700 transition">
+                                <i class="fa-solid fa-draw-polygon"></i>
+                                <span id="border-btn-text" class="hidden sm:inline">Toggle Borders</span>
+                            </button>
+                            <button onclick="exportPDFReport(true)" 
+                                    class="px-3 py-1.5 text-xs bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl flex items-center gap-x-1.5 transition">
+                                <i class="fa-solid fa-file-pdf"></i>
+                                <span class="hidden md:inline">Issues PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="map-container bg-white border border-slate-200" style="height: 640px;">
+                        <div id="map" class="w-full h-full rounded-2xl"></div>
+                    </div>
+                    
+                    <div class="mt-3 flex flex-wrap items-center gap-x-4 text-xs text-slate-500 px-1">
+                        <div class="flex items-center gap-x-1.5">
+                            <span class="geo-info font-mono">Base: OSM Web Mercator (EPSG:3857)</span>
+                            <span class="text-emerald-600 font-medium">Markers in WGS84 (EPSG:4326)</span>
+                        </div>
+                        <div class="text-slate-400">•</div>
+                        <div>Original data can be in WGS84, GDM2000, RSO Geocentric or MRT48. Converted to WGS84 for display.</div>
+                    </div>
+                </div>
+                
+                <!-- Sidebar Controls -->
+                <div class="xl:col-span-4">
+                    <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm">
+                        <h3 class="font-semibold text-slate-800 mb-4 flex items-center gap-x-2">
+                            <i class="fa-solid fa-filter text-emerald-500"></i>
+                            <span>Filters &amp; Statistics</span>
+                        </h3>
+                        
+                        <!-- Stats -->
+                        <div class="grid grid-cols-2 gap-3 mb-5">
+                            <div onclick="filterByStatus('current')" class="stat-card cursor-pointer bg-emerald-50 border border-emerald-100 rounded-2xl p-3">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <div class="text-emerald-600 text-xs font-medium tracking-widest">CURRENT</div>
+                                        <div id="stat-current" class="text-3xl font-semibold text-emerald-700 mt-0.5">0</div>
+                                    </div>
+                                    <i class="fa-solid fa-check-circle text-3xl text-emerald-500 mt-0.5"></i>
+                                </div>
+                            </div>
+                            
+                            <div onclick="filterByStatus('missing')" class="stat-card cursor-pointer bg-red-50 border border-red-100 rounded-2xl p-3">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <div class="text-red-600 text-xs font-medium tracking-widest">MISSING</div>
+                                        <div id="stat-missing" class="text-3xl font-semibold text-red-700 mt-0.5">0</div>
+                                    </div>
+                                    <i class="fa-solid fa-exclamation-triangle text-3xl text-red-500 mt-0.5"></i>
+                                </div>
+                            </div>
+                            
+                            <div onclick="filterByStatus('refix')" class="stat-card cursor-pointer bg-amber-50 border border-amber-100 rounded-2xl p-3">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <div class="text-amber-600 text-xs font-medium tracking-widest">NEEDS REFIX</div>
+                                        <div id="stat-refix" class="text-3xl font-semibold text-amber-700 mt-0.5">0</div>
+                                    </div>
+                                    <i class="fa-solid fa-wrench text-3xl text-amber-500 mt-0.5"></i>
+                                </div>
+                            </div>
+                            
+                            <div onclick="resetFilters()" class="stat-card cursor-pointer bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <div class="text-slate-600 text-xs font-medium tracking-widest">TOTAL MARKS</div>
+                                        <div id="stat-total" class="text-3xl font-semibold text-slate-700 mt-0.5">0</div>
+                                    </div>
+                                    <i class="fa-solid fa-map-pin text-3xl text-slate-400 mt-0.5"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Status filters -->
+                        <div class="mb-5">
+                            <div class="text-xs font-semibold text-slate-500 mb-2 px-1">STATUS</div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="toggleStatusFilter('current')" id="filter-current"
+                                        class="filter-pill flex items-center gap-1.5 px-3 py-1 text-xs font-medium border border-emerald-200 bg-emerald-100 text-emerald-700 rounded-2xl active">
+                                    <i class="fa-solid fa-circle text-[9px]"></i>
+                                    <span>Current</span>
+                                </button>
+                                <button onclick="toggleStatusFilter('missing')" id="filter-missing"
+                                        class="filter-pill flex items-center gap-1.5 px-3 py-1 text-xs font-medium border border-red-200 bg-red-100 text-red-700 rounded-2xl active">
+                                    <i class="fa-solid fa-circle text-[9px]"></i>
+                                    <span>Missing</span>
+                                </button>
+                                <button onclick="toggleStatusFilter('refix')" id="filter-refix"
+                                        class="filter-pill flex items-center gap-1.5 px-3 py-1 text-xs font-medium border border-amber-200 bg-amber-100 text-amber-700 rounded-2xl active">
+                                    <i class="fa-solid fa-circle text-[9px]"></i>
+                                    <span>Needs Refix</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Type filters -->
+                        <div class="mb-5">
+                            <div class="text-xs font-semibold text-slate-500 mb-2 px-1">BOUNDARY TYPE</div>
+                            <div class="flex gap-2">
+                                <button onclick="toggleTypeFilter('all')" id="type-all"
+                                        class="filter-pill px-3 py-1 text-xs font-medium border border-slate-300 bg-white text-slate-700 rounded-2xl active">All</button>
+                                <button onclick="toggleTypeFilter('state')" id="type-state"
+                                        class="filter-pill px-3 py-1 text-xs font-medium border border-slate-300 bg-white text-slate-700 rounded-2xl">State</button>
+                                <button onclick="toggleTypeFilter('international')" id="type-international"
+                                        class="filter-pill px-3 py-1 text-xs font-medium border border-slate-300 bg-white text-slate-700 rounded-2xl">International</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Search -->
+                        <div>
+                            <div class="text-xs font-semibold text-slate-500 mb-2 px-1">SEARCH</div>
+                            <div class="relative">
+                                <input id="search-input" 
+                                       oninput="applyFilters()"
+                                       type="text" 
+                                       placeholder="Search ID or description..."
+                                       class="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-2xl focus:outline-none focus:border-emerald-300">
+                                <i class="fa-solid fa-search absolute left-3.5 top-2.5 text-slate-400"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4 pt-4 border-t flex gap-2">
+                            <button onclick="resetFilters()" 
+                                    class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 rounded-2xl text-xs font-semibold transition">Reset Filters</button>
+                            <button onclick="showAddMarkerForm()" id="add-mark-btn"
+                                    class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-semibold transition flex items-center justify-center gap-x-2">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Add New Mark</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Legend -->
+                    <div class="mt-4 bg-white border border-slate-200 rounded-3xl p-4 text-xs">
+                        <div class="font-semibold text-slate-700 mb-2">Legend</div>
+                        <div class="space-y-1.5">
+                            <div class="flex items-center gap-x-2">
+                                <div class="w-3.5 h-3.5 rounded-full status-current"></div>
+                                <span class="text-slate-600">Current boundary mark</span>
+                            </div>
+                            <div class="flex items-center gap-x-2">
+                                <div class="w-3.5 h-3.5 rounded-full status-missing"></div>
+                                <span class="text-slate-600">Missing / not found</span>
+                            </div>
+                            <div class="flex items-center gap-x-2">
+                                <div class="w-3.5 h-3.5 rounded-full status-refix"></div>
+                                <span class="text-slate-600">Requires refixing</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- LIST SECTION -->
+        <div id="list-section" class="section">
+            <div class="bg-white border border-slate-200 rounded-3xl p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h2 class="font-semibold text-xl text-slate-800">All Boundary Marks</h2>
+                        <p class="text-sm text-slate-500">Click any row to view on the map and edit. Map displays everything in WGS84 regardless of original CRS.</p>
+                    </div>
+                    <div class="flex items-center gap-x-2">
+                        <!-- Bulk actions -->
+                        <div id="bulk-toolbar" class="hidden bulk-toolbar text-xs">
+                            <span id="bulk-count" class="font-medium px-2">0 selected</span>
+                            <button onclick="bulkUpdateStatus()" class="px-3 py-1 bg-emerald-600 rounded-2xl hover:bg-emerald-700 text-xs">Update Status</button>
+                            <button onclick="bulkDelete()" class="px-3 py-1 bg-red-600 rounded-2xl hover:bg-red-700 text-xs">Delete</button>
+                            <button onclick="clearSelection()" class="px-2.5 py-1 text-slate-300 hover:text-white">Cancel</button>
+                        </div>
+                        
+                        <button onclick="exportToCSV()" class="px-3 py-1.5 text-sm rounded-2xl border bg-white hover:bg-slate-50 flex items-center gap-x-2">
+                            <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">CSV</span>
+                        </button>
+                        <button onclick="exportToGeoJSON()" class="px-3 py-1.5 text-sm rounded-2xl border bg-white hover:bg-slate-50 flex items-center gap-x-2">
+                            <i class="fa-solid fa-file-code"></i> <span class="hidden sm:inline">GeoJSON</span>
+                        </button>
+                        <button onclick="exportPDFReport(true)" class="px-3 py-1.5 text-sm rounded-2xl bg-red-600 hover:bg-red-700 text-white flex items-center gap-x-1.5">
+                            <i class="fa-solid fa-file-pdf"></i> <span class="hidden sm:inline">Issues PDF</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full data-table">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="text-left py-3 px-2 w-7"></th>
+                                <th class="text-left py-3 px-3">ID</th>
+                                <th class="text-left py-3 px-3">Name / Location</th>
+                                <th class="text-left py-3 px-3">Type</th>
+                                <th class="text-left py-3 px-3">States</th>
+                                <th class="text-center py-3 px-3">Status</th>
+                                <th class="text-left py-3 px-3">Coordinates</th>
+                                <th class="text-center py-3 px-3 w-28">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="boundary-table-body" class="divide-y text-slate-700">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- UPLOAD SECTION -->
+        <div id="upload-section" class="section">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                
+                <!-- Upload panel -->
+                <div class="lg:col-span-7">
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6">
+                        <h2 class="font-semibold text-xl mb-1">Upload Boundary Data</h2>
+                        <p class="text-sm text-slate-500 mb-1">Import existing survey data (CSV). Choose or specify the original CRS (WGS84, GDM2000, RSO Geocentric, or MRT48). Data is converted to WGS84 for display on the map.</p>
+                        <div class="text-[10px] text-amber-700 mt-1">
+                            When hosted online: Use <strong>Export</strong> regularly to backup your data.
+                        </div>
+                        <div id="upload-permission-note" class="text-xs mb-4 text-emerald-700 hidden">Administrator access required for uploads.</div>
+                        
+                        <!-- Drop zone -->
+                        <div id="drop-zone"
+                             class="border-2 border-dashed border-slate-200 hover:border-emerald-300 transition-colors rounded-3xl p-8 text-center cursor-pointer bg-slate-50/70"
+                             onclick="document.getElementById('csv-file').click()">
+                            <div class="mx-auto w-12 h-12 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-3">
+                                <i class="fa-solid fa-file-csv fa-2x"></i>
+                            </div>
+                            <div class="font-semibold">Drop CSV file here</div>
+                            <div class="text-sm text-slate-500 mt-0.5">or click to browse</div>
+                            <input type="file" id="csv-file" accept=".csv" class="hidden" onchange="handleFileSelect(event)">
+                        </div>
+                        
+                        <div class="mt-5 text-xs text-slate-500">
+                            <strong>Required columns:</strong> id, name, lat, lon, status, boundary_type, state_from, state_to, remarks<br>
+                            <strong>Optional for CRS support:</strong> crs (wgs84 | gdm2000 | rso_geocentric | mrt48), orig_x, orig_y
+                        </div>
+                        
+                        <div class="flex items-center gap-x-3 mt-4">
+                            <button onclick="downloadTemplate()" 
+                                    class="px-4 py-2 text-sm font-medium rounded-2xl bg-white border hover:bg-slate-50 flex items-center gap-x-2">
+                                <i class="fa-solid fa-download fa-sm"></i> 
+                                <span>Download CSV Template</span>
+                            </button>
+                            <button onclick="importSampleData()" 
+                                    class="px-4 py-2 text-sm font-medium rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-100 flex items-center gap-x-2">
+                                <i class="fa-solid fa-database fa-sm"></i> 
+                                <span>Load Sample Data</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="lg:col-span-5">
+                    <div class="bg-white border border-slate-200 rounded-3xl p-5 text-sm">
+                        <div class="font-semibold mb-3 text-slate-700">How to prepare your data</div>
+                        <ul class="space-y-2 text-slate-600 list-disc pl-5 text-xs">
+                            <li>Supported CRS: <strong>WGS84</strong>, <strong>GDM 2000</strong>, <strong>RSO Geocentric</strong>, <strong>MRT 48</strong></li>
+                            <li>For projected (RSO/MRT48): provide orig_x (Easting), orig_y (Northing) + crs column</li>
+                            <li>status must be: <code class="bg-slate-100 px-1 rounded">current</code>, <code class="bg-slate-100 px-1 rounded">missing</code>, or <code class="bg-slate-100 px-1 rounded">refix</code></li>
+                            <li>boundary_type: <code class="bg-slate-100 px-1 rounded">state</code> or <code class="bg-slate-100 px-1 rounded">international</code></li>
+                            <li>Duplicate IDs will overwrite existing marks</li>
+                        </ul>
+                        
+                        <div class="mt-4 pt-4 border-t text-xs text-emerald-700">
+                            <i class="fa-solid fa-info-circle mr-1"></i>
+                            MiBA supports data from JUPEM or state survey departments using ITRF2020 / GDM2000.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+    
+    <!-- Detail / Edit Modal -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-[99999] flex items-center justify-center bg-black/50">
+        <div class="bg-white rounded-3xl w-full max-w-xl mx-4 overflow-hidden shadow-2xl">
+            <div class="px-6 pt-5 pb-2 flex justify-between items-center border-b">
+                <div class="flex-1">
+                    <div class="flex items-center gap-x-2">
+                        <div id="modal-id" class="font-mono text-xs text-emerald-700 font-semibold"></div>
+                        <span id="modal-role-notice" class="text-[10px] px-2 py-px rounded bg-slate-100 text-slate-500"></span>
+                    </div>
+                    <input id="modal-name" class="font-semibold text-lg text-slate-800 bg-transparent border-b border-transparent focus:border-emerald-300 outline-none w-full" />
+                </div>
+                <button onclick="closeModal()" class="text-2xl leading-none text-slate-400 hover:text-slate-600 ml-2">&times;</button>
+            </div>
+            
+            <div class="p-6 space-y-5">
+                <!-- Type + Status -->
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <div class="text-xs text-slate-500">BOUNDARY TYPE</div>
+                        <select id="modal-type" class="mt-1 border border-slate-200 rounded-2xl px-3 py-1.5 text-sm w-full">
+                            <option value="state">State</option>
+                            <option value="international">International</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">CURRENT STATUS</div>
+                        <select id="modal-status" class="mt-1 border border-slate-200 rounded-2xl px-3 py-1.5 text-sm w-full">
+                            <option value="current">Current</option>
+                            <option value="missing">Missing</option>
+                            <option value="refix">Needs Refix</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- States -->
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                        <div class="text-xs text-slate-500">FROM (State / Country)</div>
+                        <input id="modal-state-from" class="mt-1 w-full border border-slate-200 rounded-2xl px-3 py-1.5 text-sm" />
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">TO (State / Country)</div>
+                        <input id="modal-state-to" class="mt-1 w-full border border-slate-200 rounded-2xl px-3 py-1.5 text-sm" />
+                    </div>
+                </div>
+                
+                <!-- Coordinates with CRS support -->
+                <div>
+                    <div class="text-xs text-slate-500 mb-1 flex items-center justify-between">
+                        <span>ORIGINAL COORDINATES</span>
+                        <span class="text-[10px] text-emerald-600">Map always uses WGS84</span>
+                    </div>
+                    <div class="mb-2">
+                        <select id="modal-crs" onchange="updateDetailCoordLabels()" class="w-full border border-slate-200 rounded-2xl px-3 py-1.5 text-sm">
+                            <option value="wgs84">WGS84 (Decimal Degrees)</option>
+                            <option value="gdm2000">GDM 2000 (Decimal Degrees)</option>
+                            <option value="rso_geocentric">RSO Geocentric (Easting / Northing)</option>
+                            <option value="mrt48">MRT 48 (Easting / Northing)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <div id="modal-coord1-label" class="text-[10px] text-slate-400">Latitude / Northing</div>
+                            <input id="modal-coord1" type="number" step="0.000001" class="font-mono w-full border border-slate-200 rounded-2xl px-3 py-1.5 text-sm" />
+                        </div>
+                        <div>
+                            <div id="modal-coord2-label" class="text-[10px] text-slate-400">Longitude / Easting</div>
+                            <input id="modal-coord2" type="number" step="0.000001" class="font-mono w-full border border-slate-200 rounded-2xl px-3 py-1.5 text-sm" />
+                        </div>
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-1">The base map uses Web Mercator. All markers are shown in WGS84 coordinates (converted from your chosen CRS).</div>
+                </div>
+                
+                <!-- Photos -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div class="text-xs text-slate-500">PHOTOS <span class="text-emerald-600">(max 4)</span></div>
+                        <label class="cursor-pointer text-xs px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl flex items-center gap-x-1.5">
+                            <i class="fa-solid fa-camera"></i>
+                            <span class="text-xs">Add Photo</span>
+                            <input id="photo-upload" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event)">
+                        </label>
+                    </div>
+                    <div id="modal-photos" class="photo-grid min-h-[70px] bg-slate-50 border border-slate-100 rounded-2xl p-2"></div>
+                    <div class="text-[10px] text-slate-400 mt-1">Photos are stored locally (base64). Great for field verification.</div>
+                </div>
+                
+                <!-- Remarks -->
+                <div>
+                    <div class="text-xs text-slate-500 mb-1">REMARKS / NOTES</div>
+                    <textarea id="modal-remarks" rows="2" class="w-full border border-slate-200 rounded-2xl p-3 text-sm resize-y"></textarea>
+                </div>
+            </div>
+            
+            <div class="px-6 py-4 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-x-2 gap-y-2">
+                <div class="flex items-center gap-x-2">
+                    <button onclick="deleteCurrentMark()" id="modal-delete-btn"
+                            class="px-4 py-2 text-sm rounded-2xl bg-red-50 text-red-600 hover:bg-red-100 font-medium flex items-center gap-x-2">
+                        <i class="fa-solid fa-trash"></i>
+                        <span>Delete Mark</span>
+                    </button>
+                    <button onclick="verifyToday()" 
+                            class="px-4 py-2 text-sm rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium flex items-center gap-x-2">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Mark Verified Today</span>
+                    </button>
+                </div>
+                
+                <div class="flex gap-x-2">
+                    <button onclick="closeModal()" class="px-5 py-2 text-sm rounded-2xl border">Cancel</button>
+                    <button onclick="saveMarkDetails()" class="px-5 py-2 text-sm font-semibold rounded-2xl bg-slate-800 hover:bg-black text-white">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add New Marker Modal -->
+    <div id="add-modal" class="hidden fixed inset-0 z-[99999] flex items-center justify-center bg-black/50">
+        <div class="bg-white rounded-3xl w-full max-w-md mx-4 shadow-2xl">
+            <div class="px-6 py-4 border-b flex justify-between items-center">
+                <div class="font-semibold">Add New Boundary Mark</div>
+                <button onclick="closeAddModal()" class="text-slate-400 text-2xl leading-none">&times;</button>
+            </div>
+            
+            <div class="p-6 space-y-4 text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">ID</label>
+                        <input id="add-id" class="w-full border px-3 py-2 rounded-2xl text-sm" placeholder="BM-INT-099">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">Name</label>
+                        <input id="add-name" class="w-full border px-3 py-2 rounded-2xl text-sm" placeholder="New boundary pillar">
+                    </div>
+                </div>
+                
+                <!-- Coordinate System Selection -->
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Coordinate System</label>
+                    <select id="add-crs" onchange="updateAddCoordLabels()" class="w-full border px-3 py-2 rounded-2xl text-sm">
+                        <option value="wgs84">WGS84 (Decimal Degrees)</option>
+                        <option value="gdm2000">GDM 2000 (Decimal Degrees)</option>
+                        <option value="rso_geocentric">RSO Geocentric (Easting / Northing m)</option>
+                        <option value="mrt48">MRT 48 (Easting / Northing m)</option>
+                    </select>
+                    <div class="text-[10px] text-emerald-700 mt-0.5">Input in any supported CRS — converted to WGS84 for the map (Web Mercator tiles)</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3" id="add-coord-fields">
+                    <div>
+                        <label id="add-coord1-label" class="block text-xs text-slate-500 mb-1">Latitude</label>
+                        <input id="add-coord1" type="number" step="0.00001" class="w-full border px-3 py-2 rounded-2xl text-sm font-mono">
+                    </div>
+                    <div>
+                        <label id="add-coord2-label" class="block text-xs text-slate-500 mb-1">Longitude</label>
+                        <input id="add-coord2" type="number" step="0.00001" class="w-full border px-3 py-2 rounded-2xl text-sm font-mono">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">Boundary Type</label>
+                        <select id="add-type" class="w-full border px-3 py-2 rounded-2xl text-sm">
+                            <option value="state">State</option>
+                            <option value="international">International</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">Initial Status</label>
+                        <select id="add-status" class="w-full border px-3 py-2 rounded-2xl text-sm">
+                            <option value="current">Current</option>
+                            <option value="missing">Missing</option>
+                            <option value="refix">Needs Refix</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">From (State / Country)</label>
+                        <input id="add-from" class="w-full border px-3 py-2 rounded-2xl text-sm" value="Kedah">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">To (State / Country)</label>
+                        <input id="add-to" class="w-full border px-3 py-2 rounded-2xl text-sm" value="Thailand">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Initial Photo (optional)</label>
+                    <input id="add-photo" type="file" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-2xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700">
+                    <div class="text-[10px] text-slate-400">You can add more photos after creation in the editor.</div>
+                </div>
+                
+                <div>
+                    <label class="block text-xs text-slate-500 mb-1">Remarks</label>
+                    <textarea id="add-remarks" class="w-full border px-3 py-2 rounded-2xl text-sm" rows="2" placeholder="Survey notes..."></textarea>
+                </div>
+            </div>
+            
+            <div class="px-6 py-4 bg-slate-50 flex justify-end gap-x-2 rounded-b-3xl">
+                <button onclick="closeAddModal()" class="px-5 py-2 text-sm font-medium rounded-2xl">Cancel</button>
+                <button onclick="saveNewMarker()" class="px-5 py-2 text-sm font-semibold rounded-2xl bg-emerald-600 text-white">Add Boundary Mark</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightbox for photos -->
+    <div id="lightbox" class="lightbox" onclick="closeLightbox()">
+        <img id="lightbox-img" onclick="event.stopImmediatePropagation()" />
+    </div>
+
+    <!-- RBAC Login / Role Modal -->
+    <div id="login-modal" class="hidden fixed inset-0 z-[99999] flex items-center justify-center bg-black/60">
+        <div class="bg-white rounded-3xl w-full max-w-md mx-4 shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b flex items-center justify-between">
+                <div class="font-semibold text-lg">MiBA Access Control</div>
+                <button onclick="closeLoginModal()" class="text-slate-400 text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="p-6">
+                <div id="login-step-choose" class="space-y-4">
+                    <p class="text-sm text-slate-600">Select your role to continue. In a production system this would be secured with real authentication + e-KYC.</p>
+                    
+                    <div class="grid grid-cols-1 gap-3">
+                        <!-- User Role -->
+                        <button onclick="loginAsUser()" 
+                                class="flex items-center justify-between w-full border border-slate-200 hover:border-emerald-300 rounded-2xl p-4 text-left transition group">
+                            <div>
+                                <div class="font-semibold flex items-center gap-x-2">
+                                    <i class="fa-solid fa-user text-emerald-600"></i> 
+                                    <span>User / Field Officer</span>
+                                </div>
+                                <div class="text-xs text-slate-500 mt-0.5">View maps, search, report status updates</div>
+                            </div>
+                            <div class="role-badge role-user">USER</div>
+                        </button>
+
+                        <!-- Admin Role -->
+                        <button onclick="initiateAdminLogin()" 
+                                class="flex items-center justify-between w-full border border-slate-200 hover:border-emerald-300 rounded-2xl p-4 text-left transition group">
+                            <div>
+                                <div class="font-semibold flex items-center gap-x-2">
+                                    <i class="fa-solid fa-user-shield text-emerald-600"></i> 
+                                    <span>Administrator</span>
+                                </div>
+                                <div class="text-xs text-slate-500 mt-0.5">Full access: Upload, edit, delete, manage data</div>
+                            </div>
+                            <div class="role-badge role-admin">ADMIN</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Admin e-KYC Step -->
+                <div id="login-step-ekyc" class="hidden space-y-4">
+                    <div>
+                        <div class="font-semibold">Administrator Login</div>
+                        <div class="text-xs text-slate-500">Secure access requires identity verification</div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm">
+                        <div class="flex items-center gap-x-2 mb-3">
+                            <i class="fa-solid fa-id-card text-emerald-600"></i>
+                            <span class="font-medium">e-KYC Verification (Malaysia)</span>
+                        </div>
+                        <div class="text-xs text-slate-600 mb-3">
+                            In production, this would integrate with <strong>MyDigital ID</strong> or bank e-KYC to verify authorized personnel (e.g. JUPEM officers).
+                        </div>
+
+                        <button onclick="simulateEKYC()" 
+                                class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-sm font-semibold flex items-center justify-center gap-x-2">
+                            <i class="fa-solid fa-fingerprint"></i>
+                            <span>Verify with MyDigital ID (e-KYC)</span>
+                        </button>
+                        <div class="text-center text-[10px] text-slate-500 mt-2">Demo only — no real data is sent</div>
+                    </div>
+
+                    <div id="ekyc-status" class="hidden text-center py-2">
+                        <div class="inline-flex items-center gap-x-2 text-emerald-700 bg-emerald-50 px-4 py-1 rounded-2xl text-sm">
+                            <i class="fa-solid fa-check-circle"></i>
+                            <span id="ekyc-message">Identity verified successfully</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button onclick="loginAsAdmin()" id="admin-login-btn"
+                                class="w-full py-2.5 border border-emerald-300 text-emerald-700 hover:bg-emerald-50 rounded-2xl text-sm font-semibold disabled:opacity-50" disabled>
+                            Continue as Administrator
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3 bg-slate-50 text-xs text-slate-500 flex justify-between items-center">
+                <div>RBAC Demo • Role-Based Access Control</div>
+                <button onclick="logout()" class="text-red-500 hover:text-red-600">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center text-xs text-slate-400 py-3">
+        MiBA — Malaysia Intelligence Boundary App. 
+        <span class="text-amber-600 font-medium">Demo version</span> — Data is stored only in this browser.
+    </footer>
+
+    <script>
+        // ============== APPLICATION STATE ==============
+        let markersData = [];
+        let map;
+        let leafletMarkers = {};
+        let boundaryLines = null;
+        let currentFilters = {
+            statuses: ['current', 'missing', 'refix'],
+            type: 'all',
+            search: ''
+        };
+        let selectedMarkId = null;
+        let pendingAddLatLng = null;
+        let selectedIds = new Set();          // For bulk selection in list view
+        
+        let currentRole = 'user';             // RBAC: 'user' or 'admin'
+        
+        const STORAGE_KEY = 'miba_boundary_marks_v1';
+        const OLD_STORAGE_KEY = 'sempadan_my_boundary_marks_v1';
+        const ROLE_STORAGE_KEY = 'miba_current_role';
+
+        // ============== COORDINATE SYSTEMS SUPPORT ==============
+        const CRS_OPTIONS = [
+            { value: 'wgs84', label: 'WGS84 (Decimal Degrees)', type: 'geographic' },
+            { value: 'gdm2000', label: 'GDM 2000 (Decimal Degrees)', type: 'geographic' },
+            { value: 'rso_geocentric', label: 'RSO Geocentric (Easting/Northing)', type: 'projected' },
+            { value: 'mrt48', label: 'MRT 48 (Easting/Northing)', type: 'projected' }
+        ];
+
+        function initCoordinateSystems() {
+            if (typeof proj4 === 'undefined') {
+                console.warn('[MiBA] proj4js not available - using approximate conversions only.');
+                // Show warning in UI if running
+                setTimeout(() => {
+                    const notice = document.getElementById('hosted-notice');
+                    if (notice && !notice.classList.contains('hidden')) {
+                        notice.innerHTML = `<div class="max-w-screen-2xl mx-auto">⚠️ Coordinate conversion library failed to load. Some CRS features may use approximate values.</div>`;
+                    }
+                }, 1500);
+                return false;
+            }
+            try {
+                proj4.defs('EPSG:4326', '+proj=longlat +datum=WGS84 +no_defs');
+                // GDM2000 Geographic (very close to WGS84)
+                proj4.defs('EPSG:4742', '+proj=longlat +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +no_defs');
+                // GDM2000 / Peninsula RSO (RSO Geocentric)
+                proj4.defs('EPSG:3375', '+proj=omerc +lat_0=4 +lonc=102.25 +alpha=323.0257905 +k=0.99984 +x_0=804671 +y_0=0 +ellps=GRS80 +units=m +no_defs');
+                // MRT48 approximate (old RSO based on Everest 1830 Modified)
+                proj4.defs('MRT48_RSO', '+proj=omerc +lat_0=4 +lonc=102.25 +alpha=323.0257905 +k=0.99984 +x_0=804671 +y_0=0 +ellps=evrst30 +units=m +no_defs');
+                console.log('[MiBA] Coordinate systems initialized (proj4)');
+                return true;
+            } catch (e) {
+                console.error('Failed to init projections', e);
+                return false;
+            }
+        }
+
+        function getProjName(crs) {
+            if (crs === 'wgs84') return 'EPSG:4326';
+            if (crs === 'gdm2000') return 'EPSG:4742';
+            if (crs === 'rso_geocentric') return 'EPSG:3375';
+            if (crs === 'mrt48') return 'MRT48_RSO';
+            return 'EPSG:4326';
+        }
+
+        // Convert from any supported CRS (x=lon/east, y=lat/north) to WGS84
+        function convertToWGS84(crs, x, y) {
+            try {
+                if (typeof proj4 === 'undefined') {
+                    if (crs === 'wgs84' || crs === 'gdm2000') {
+                        return { lat: parseFloat(y), lon: parseFloat(x) };
+                    }
+                    // Rough fallback (demo only)
+                    return { lat: 4 + (parseFloat(y) - 0) / 111000, lon: 102.25 + (parseFloat(x) - 804671) / 111000 };
+                }
+                const source = getProjName(crs);
+                const [lon, lat] = proj4(source, 'EPSG:4326', [parseFloat(x), parseFloat(y)]);
+                return { lat: lat, lon: lon };
+            } catch (e) {
+                console.warn('Conversion to WGS84 failed, using raw values', e);
+                return { lat: parseFloat(y), lon: parseFloat(x) };
+            }
+        }
+
+        // Convert WGS84 lat/lon to target CRS (used when user switches CRS in editor)
+        function convertFromWGS84(crs, lat, lon) {
+            try {
+                if (typeof proj4 === 'undefined') {
+                    if (crs === 'wgs84' || crs === 'gdm2000') {
+                        return { x: parseFloat(lon), y: parseFloat(lat) };
+                    }
+                    return { x: 804671 + (parseFloat(lon) - 102.25) * 111000, y: (parseFloat(lat) - 4) * 111000 };
+                }
+                const target = getProjName(crs);
+                const [x, y] = proj4('EPSG:4326', target, [parseFloat(lon), parseFloat(lat)]);
+                return { x: x, y: y };
+            } catch (e) {
+                console.warn('Conversion from WGS84 failed');
+                return { x: parseFloat(lon), y: parseFloat(lat) };
+            }
+        }
+
+        function getCRSLabel(crs) {
+            const found = CRS_OPTIONS.find(o => o.value === crs);
+            return found ? found.label : crs;
+        }
+
+        function isGeographicCRS(crs) {
+            return crs === 'wgs84' || crs === 'gdm2000';
+        }
+
+        function updateAddCoordLabels() {
+            const crs = document.getElementById('add-crs').value;
+            const label1 = document.getElementById('add-coord1-label');
+            const label2 = document.getElementById('add-coord2-label');
+            const input1 = document.getElementById('add-coord1');
+            const input2 = document.getElementById('add-coord2');
+
+            if (isGeographicCRS(crs)) {
+                label1.textContent = 'Latitude';
+                label2.textContent = 'Longitude';
+                input1.step = '0.000001';
+                input2.step = '0.000001';
+                input1.placeholder = 'e.g. 6.452123';
+                input2.placeholder = 'e.g. 100.418712';
+            } else {
+                label1.textContent = 'Northing (m)';
+                label2.textContent = 'Easting (m)';
+                input1.step = '0.01';
+                input2.step = '0.01';
+                input1.placeholder = 'e.g. 123456.78';
+                input2.placeholder = 'e.g. 804671.00';
+            }
+        }
+
+        function updateDetailCoordLabels() {
+            const crsSelect = document.getElementById('modal-crs');
+            if (!crsSelect) return;
+
+            const newCrs = crsSelect.value;
+            const prevCrs = window._previousCrs || newCrs;
+            const coord1 = document.getElementById('modal-coord1');
+            const coord2 = document.getElementById('modal-coord2');
+            const label1 = document.getElementById('modal-coord1-label');
+            const label2 = document.getElementById('modal-coord2-label');
+
+            const val1 = parseFloat(coord1.value);
+            const val2 = parseFloat(coord2.value);
+
+            // If CRS changed and we have values, convert the displayed values to the new system
+            if (newCrs !== prevCrs && !isNaN(val1) && !isNaN(val2)) {
+                // Current displayed values are in prevCrs
+                const wgs = convertToWGS84(prevCrs, val2, val1);
+                const converted = convertFromWGS84(newCrs, wgs.lat, wgs.lon);
+                if (isGeographicCRS(newCrs)) {
+                    coord1.value = converted.y.toFixed(6);
+                    coord2.value = converted.x.toFixed(6);
+                } else {
+                    coord1.value = converted.y.toFixed(2);
+                    coord2.value = converted.x.toFixed(2);
+                }
+            }
+
+            window._previousCrs = newCrs;
+
+            if (isGeographicCRS(newCrs)) {
+                label1.textContent = 'Latitude';
+                label2.textContent = 'Longitude';
+                coord1.step = '0.000001';
+                coord2.step = '0.000001';
+            } else {
+                label1.textContent = 'Northing (m)';
+                label2.textContent = 'Easting (m)';
+                coord1.step = '0.01';
+                coord2.step = '0.01';
+            }
+        }
+
+        // Sample seed data (realistic approx locations for Malaysia boundary)
+        const seedData = [
+            { id: "BM-INT-001", name: "International Pillar 1 (Padang Besar)", lat: 6.6623, lon: 100.3194, status: "current", boundary_type: "international", state_from: "Perlis", state_to: "Thailand", remarks: "Joint Malaysia-Thailand boundary marker. Verified 2023.", last_updated: "2025-11-10" },
+            { id: "BM-INT-002", name: "International Pillar 2 (Bukit Kayu Hitam)", lat: 6.4521, lon: 100.4187, status: "current", boundary_type: "international", state_from: "Kedah", state_to: "Thailand", remarks: "Good condition. Concrete pillar.", last_updated: "2024-06-22" },
+            { id: "BM-INT-003", name: "International Pillar 3 (Rantau Panjang)", lat: 6.0214, lon: 101.9721, status: "refix", boundary_type: "international", state_from: "Kelantan", state_to: "Thailand", remarks: "Needs paint and vegetation clearing.", last_updated: "2024-02-15" },
+            { id: "BM-INT-004", name: "International Pillar 4 (Pengkalan Hulu)", lat: 5.7128, lon: 100.9824, status: "missing", boundary_type: "international", state_from: "Perak", state_to: "Thailand", remarks: "Marker not located during 2024 survey. Requires search.", last_updated: "2025-01-10" },
+            { id: "BM-INT-005", name: "International Pillar 5 (Jeli)", lat: 5.7019, lon: 101.8421, status: "current", boundary_type: "international", state_from: "Kelantan", state_to: "Thailand", remarks: "Recently refurbished by joint survey team.", last_updated: "2025-09-01" },
+            { id: "BM-ST-011", name: "Kedah-Perlis Boundary Mark A", lat: 6.4321, lon: 100.1823, status: "current", boundary_type: "state", state_from: "Kedah", state_to: "Perlis", remarks: "State boundary along main road.", last_updated: "2025-03-18" },
+            { id: "BM-ST-012", name: "Kedah-Perlis Boundary Mark B", lat: 6.3887, lon: 100.2459, status: "current", boundary_type: "state", state_from: "Kedah", state_to: "Perlis", remarks: "Pillar in oil palm estate.", last_updated: "2024-11-02" },
+            { id: "BM-ST-021", name: "Kedah-Perak Boundary 01", lat: 5.8923, lon: 100.7124, status: "refix", boundary_type: "state", state_from: "Kedah", state_to: "Perak", remarks: "Stone marker shifted. Recommend re-survey.", last_updated: "2024-08-30" },
+            { id: "BM-ST-022", name: "Kedah-Perak Boundary 02", lat: 5.7543, lon: 100.8231, status: "current", boundary_type: "state", state_from: "Kedah", state_to: "Perak", remarks: "Good condition.", last_updated: "2025-06-01" },
+            { id: "BM-ST-031", name: "Kelantan-Terengganu Mark 1", lat: 5.3128, lon: 102.4512, status: "current", boundary_type: "state", state_from: "Kelantan", state_to: "Terengganu", remarks: "Along Sungai Golok tributary.", last_updated: "2025-04-11" },
+            { id: "BM-ST-032", name: "Kelantan-Terengganu Mark 2", lat: 5.1892, lon: 102.5678, status: "missing", boundary_type: "state", state_from: "Kelantan", state_to: "Terengganu", remarks: "Reported missing by local survey team.", last_updated: "2025-05-28" },
+            { id: "BM-ST-041", name: "Pahang-Terengganu BM-01", lat: 4.5211, lon: 102.9876, status: "current", boundary_type: "state", state_from: "Pahang", state_to: "Terengganu", remarks: "On main trunk road shoulder.", last_updated: "2024-10-20" },
+            { id: "BM-ST-042", name: "Pahang-Terengganu BM-02", lat: 4.4123, lon: 103.1124, status: "refix", boundary_type: "state", state_from: "Pahang", state_to: "Terengganu", remarks: "Needs refixing - erosion area.", last_updated: "2025-01-05" },
+            { id: "BM-ST-051", name: "Selangor-Negeri Sembilan 01", lat: 2.9123, lon: 101.8234, status: "current", boundary_type: "state", state_from: "Selangor", state_to: "Negeri Sembilan", remarks: "Standard concrete marker.", last_updated: "2025-07-12" },
+            { id: "BM-ST-061", name: "Johor-Melaka Border Marker", lat: 2.3421, lon: 102.5678, status: "current", boundary_type: "state", state_from: "Johor", state_to: "Melaka", remarks: "Updated coordinates from 2025 survey.", last_updated: "2025-08-22" }
+        ];
+        
+        // ============== PERSISTENCE ==============
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(markersData));
+        }
+
+        function saveRole() {
+            localStorage.setItem(ROLE_STORAGE_KEY, currentRole);
+        }
+
+        function loadRole() {
+            const savedRole = localStorage.getItem(ROLE_STORAGE_KEY);
+            if (savedRole === 'admin' || savedRole === 'user') {
+                currentRole = savedRole;
+            } else {
+                currentRole = 'user'; // default to most restricted role
+            }
+        }
+        
+        function normalizeMark(mark) {
+            if (!mark.photos) mark.photos = [];
+            if (!mark.last_updated) mark.last_updated = new Date().toISOString().slice(0, 10);
+
+            // New coordinate system support - migrate old data
+            if (!mark.crs) {
+                mark.crs = 'wgs84';
+                mark.orig_x = mark.lon || 0;
+                mark.orig_y = mark.lat || 0;
+            }
+            // Ensure lat/lon are always WGS84 for map
+            if (typeof mark.lat !== 'number' || typeof mark.lon !== 'number') {
+                const conv = convertToWGS84(mark.crs || 'wgs84', mark.orig_x || 0, mark.orig_y || 0);
+                mark.lat = conv.lat;
+                mark.lon = conv.lon;
+            }
+            return mark;
+        }
+        
+        function loadFromStorage() {
+            // Migrate from old SempadanMY key if it exists (for backward compatibility)
+            const oldSaved = localStorage.getItem(OLD_STORAGE_KEY);
+            if (oldSaved && !localStorage.getItem(STORAGE_KEY)) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, oldSaved);
+                    localStorage.removeItem(OLD_STORAGE_KEY);
+                } catch (e) {}
+            }
+
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    markersData = JSON.parse(saved);
+                    markersData = markersData.map(normalizeMark);
+                    return true;
+                } catch (e) {}
+            }
+            markersData = JSON.parse(JSON.stringify(seedData)).map(normalizeMark);
+            saveToStorage();
+            return false;
+        }
+
+        function isAdmin() {
+            return currentRole === 'admin';
+        }
+
+        // ============== RBAC (Role-Based Access Control) ==============
+        function updateRoleUI() {
+            const badge = document.getElementById('current-role-badge');
+            if (!badge) return;
+
+            if (currentRole === 'admin') {
+                badge.className = 'role-badge role-admin ml-1.5';
+                badge.textContent = 'ADMIN';
+            } else {
+                badge.className = 'role-badge role-user ml-1.5';
+                badge.textContent = 'USER';
+            }
+
+            // Update tab visibility for Upload
+            const uploadTab = document.getElementById('tab-upload');
+            if (uploadTab) {
+                uploadTab.style.display = isAdmin() ? '' : 'none';
+            }
+
+            // Add New Mark button
+            const addBtn = document.getElementById('add-mark-btn');
+            if (addBtn) {
+                if (isAdmin()) {
+                    addBtn.style.display = '';
+                    addBtn.disabled = false;
+                } else {
+                    addBtn.style.display = 'none';
+                }
+            }
+        }
+
+        function showLoginModal() {
+            const modal = document.getElementById('login-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            // Reset steps
+            document.getElementById('login-step-choose').classList.remove('hidden');
+            document.getElementById('login-step-ekyc').classList.add('hidden');
+            document.getElementById('ekyc-status').classList.add('hidden');
+            const ekycBtn = document.getElementById('admin-login-btn');
+            if (ekycBtn) ekycBtn.disabled = true;
+        }
+
+        function closeLoginModal() {
+            const modal = document.getElementById('login-modal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
+        function loginAsUser() {
+            currentRole = 'user';
+            saveRole();
+            updateRoleUI();
+            closeLoginModal();
+
+            // Hide upload if currently open
+            if (document.getElementById('upload-section').classList.contains('active')) {
+                switchSection('map-section');
+            }
+
+            if (map) map.closePopup();
+            applyFilters();
+            renderMarkers();
+            renderBoundaryTable();
+
+            alert('Logged in as User. You have view + limited reporting access.');
+        }
+
+        function initiateAdminLogin() {
+            // Show e-KYC step
+            document.getElementById('login-step-choose').classList.add('hidden');
+            document.getElementById('login-step-ekyc').classList.remove('hidden');
+        }
+
+        function simulateEKYC() {
+            const status = document.getElementById('ekyc-status');
+            const btn = document.getElementById('admin-login-btn');
+            const msg = document.getElementById('ekyc-message');
+
+            status.classList.remove('hidden');
+            msg.textContent = 'Verifying with MyDigital ID...';
+
+            setTimeout(() => {
+                msg.innerHTML = 'e-KYC successful. Identity verified.';
+                btn.disabled = false;
+
+                // Optional: Add extra realism message
+                setTimeout(() => {
+                    if (!btn.disabled) {
+                        msg.innerHTML = 'e-KYC successful ✓ (Authorized personnel)';
+                    }
+                }, 800);
+            }, 1400);
+        }
+
+        function loginAsAdmin() {
+            currentRole = 'admin';
+            saveRole();
+            updateRoleUI();
+            closeLoginModal();
+
+            if (map) map.closePopup();
+            applyFilters();
+            renderMarkers();
+            renderBoundaryTable();
+
+            alert('Logged in as Administrator (e-KYC verified in simulation). Full access granted.');
+        }
+
+        function logout() {
+            currentRole = 'user';
+            saveRole();
+            updateRoleUI();
+            closeLoginModal();
+
+            // Force user to safe view
+            if (document.getElementById('upload-section').classList.contains('active')) {
+                switchSection('map-section');
+            }
+
+            if (map) map.closePopup();
+
+            // Refresh UI to reflect restrictions
+            applyFilters();
+            renderMarkers();
+            renderBoundaryTable();
+        }
+        
+        // ============== MAP INITIALIZATION ==============
+        function initMap() {
+            map = L.map('map', {
+                zoomControl: false,
+                attributionControl: true
+            }).setView([4.8, 101.5], 7);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Add custom zoom control position
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+            
+            // Right click listener for admin add (RBAC)
+            map.on('contextmenu', function(e) {
+                if (isAdmin()) {
+                    pendingAddLatLng = e.latlng;
+                    showAddMarkerForm(true);
+                } else {
+                    alert("Only Administrators can add new boundary marks (right-click). Please switch to Admin role.");
+                }
+            });
+            
+            // Left click hint - close any open popups when clicking empty map area (optional UX)
+            map.on('click', function() {
+                // map.closePopup(); // uncomment if you want popups to close on background click
+            });
+            
+            // Initial fit
+            setTimeout(() => {
+                fitMapToMarkers();
+            }, 400);
+        }
+        
+        function createMarkerIcon(status) {
+            const color = status === 'current' ? '#22c55e' : 
+                          status === 'missing' ? '#ef4444' : '#f59e0b';
+            
+            return L.divIcon({
+                className: 'custom-div-icon',
+                html: `<div style="background-color: ${color}; width: 18px; height: 18px; border-radius: 9999px; border: 3px solid #fff; box-shadow: 0 2px 4px rgba(15,23,42,0.25);"></div>`,
+                iconSize: [18, 18],
+                iconAnchor: [9, 9],
+                popupAnchor: [0, -9]
+            });
+        }
+        
+        function renderMarkers(filteredData = null) {
+            // Clear existing markers
+            Object.values(leafletMarkers).forEach(m => map.removeLayer(m));
+            leafletMarkers = {};
+            
+            const dataToShow = filteredData || markersData;
+            
+            dataToShow.forEach(mark => {
+                const icon = createMarkerIcon(mark.status);
+                
+                const marker = L.marker([mark.lat, mark.lon], { icon: icon }).addTo(map);
+                
+                // Popup content
+                const hasPhotos = mark.photos && mark.photos.length > 0;
+                const popupContent = `
+                    <div class="marker-popup px-1 py-0.5" onclick="event.stopImmediatePropagation(); selectMark('${mark.id}', true);">
+                        <div class="font-mono text-[10px] text-emerald-700 tracking-wider font-semibold">${mark.id}</div>
+                        <div class="font-semibold text-base leading-tight mb-1">${mark.name}</div>
+                        
+                        <div class="flex items-center gap-x-2 mb-2">
+                            <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-full ${getStatusBadgeClasses(mark.status)}">
+                                ${mark.status.toUpperCase()}
+                            </span>
+                            <span class="text-xs px-2 py-0.5 bg-slate-100 rounded-xl">${mark.boundary_type}</span>
+                            ${hasPhotos ? `<span class="flex items-center text-emerald-600"><i class="fa-solid fa-camera fa-sm ml-1"></i><span class="text-[10px] ml-0.5">${mark.photos.length}</span></span>` : ''}
+                        </div>
+                        
+                        <div class="text-xs text-slate-600 mb-2">${mark.state_from} → ${mark.state_to}</div>
+                        <div class="text-[10px] text-slate-500">CRS: ${getCRSLabel(mark.crs || 'wgs84')}</div>
+                        
+                        <div class="flex items-center gap-1 text-xs">
+                            <button onclick="event.stopImmediatePropagation(); selectMark('${mark.id}', true);" 
+                                    class="flex-1 bg-emerald-600 hover:bg-emerald-700 transition text-white rounded-2xl text-xs font-medium py-1">VIEW / EDIT</button>
+                        </div>
+                    </div>
+                `;
+                
+                marker.bindPopup(popupContent, { 
+                    closeButton: true, 
+                    offset: [0, -4],
+                    // Prevent map clicks from interfering with popup content
+                    closeOnClick: false 
+                });
+                
+                // Attach reliable click handler after popup opens (more robust than inline onclick)
+                marker.on('popupopen', function() {
+                    setTimeout(function() {
+                        try {
+                            const popupEl = marker.getPopup() && marker.getPopup().getElement();
+                            if (popupEl) {
+                                const btn = popupEl.querySelector('button');
+                                if (btn) {
+                                    btn.onclick = function(e) {
+                                        if (e) e.stopImmediatePropagation();
+                                        selectMark(mark.id, true);
+                                    };
+                                }
+                            }
+                        } catch (err) {}
+                    }, 50);
+                });
+                
+                // Important: No direct marker.on('click') to open modal.
+                // Clicking the marker now only opens the Leaflet popup (info).
+                // User then clicks "VIEW / EDIT" inside the popup to open full editor.
+                
+                leafletMarkers[mark.id] = marker;
+            });
+        }
+        
+        function getStatusBadgeClasses(status) {
+            if (status === 'current') return 'bg-emerald-100 text-emerald-700';
+            if (status === 'missing') return 'bg-red-100 text-red-700';
+            return 'bg-amber-100 text-amber-700';
+        }
+        
+        function getStatusColor(status) {
+            return status === 'current' ? '#22c55e' : status === 'missing' ? '#ef4444' : '#f59e0b';
+        }
+        
+        // ============== FILTERS ==============
+        function applyFilters() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase().trim();
+            currentFilters.search = searchTerm;
+            
+            const filtered = markersData.filter(mark => {
+                // Status filter
+                if (!currentFilters.statuses.includes(mark.status)) return false;
+                
+                // Type filter
+                if (currentFilters.type !== 'all' && mark.boundary_type !== currentFilters.type) return false;
+                
+                // Search filter
+                if (searchTerm) {
+                    const haystack = `${mark.id} ${mark.name} ${mark.remarks} ${mark.state_from} ${mark.state_to}`.toLowerCase();
+                    if (!haystack.includes(searchTerm)) return false;
+                }
+                
+                return true;
+            });
+            
+            // Re-render markers and table
+            renderMarkers(filtered);
+            renderBoundaryTable(filtered);
+            
+            // Update stats based on full data
+            updateStatistics();
+            return filtered;
+        }
+        
+        function toggleStatusFilter(status) {
+            const idx = currentFilters.statuses.indexOf(status);
+            if (idx > -1) {
+                if (currentFilters.statuses.length > 1) { // prevent removing last
+                    currentFilters.statuses.splice(idx, 1);
+                }
+            } else {
+                currentFilters.statuses.push(status);
+            }
+            updateFilterUI();
+            applyFilters();
+        }
+        
+        function toggleTypeFilter(type) {
+            currentFilters.type = type;
+            updateFilterUI();
+            applyFilters();
+        }
+        
+        function updateFilterUI() {
+            // Status pills
+            ['current', 'missing', 'refix'].forEach(st => {
+                const el = document.getElementById(`filter-${st}`);
+                if (!el) return;
+                if (currentFilters.statuses.includes(st)) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+            
+            // Type pills
+            ['all', 'state', 'international'].forEach(ty => {
+                const el = document.getElementById(`type-${ty}`);
+                if (!el) return;
+                if (currentFilters.type === ty) {
+                    el.classList.add('active', 'border-slate-700', 'bg-slate-700', 'text-white');
+                    el.classList.remove('bg-white', 'border-slate-300');
+                } else {
+                    el.classList.remove('active', 'border-slate-700', 'bg-slate-700', 'text-white');
+                    el.classList.add('bg-white', 'border-slate-300');
+                }
+            });
+        }
+        
+        function filterByStatus(status) {
+            // Quick filter: show only this status
+            currentFilters.statuses = [status];
+            updateFilterUI();
+            applyFilters();
+        }
+        
+        function resetFilters() {
+            currentFilters = {
+                statuses: ['current', 'missing', 'refix'],
+                type: 'all',
+                search: ''
+            };
+            document.getElementById('search-input').value = '';
+            updateFilterUI();
+            applyFilters();
+        }
+        
+        function updateStatistics() {
+            const total = markersData.length;
+            const current = markersData.filter(m => m.status === 'current').length;
+            const missing = markersData.filter(m => m.status === 'missing').length;
+            const refix = markersData.filter(m => m.status === 'refix').length;
+            
+            document.getElementById('stat-current').innerText = current;
+            document.getElementById('stat-missing').innerText = missing;
+            document.getElementById('stat-refix').innerText = refix;
+            document.getElementById('stat-total').innerText = total;
+        }
+        
+        // ============== SELECTION & DETAIL ==============
+        function selectMark(id, openModal = false) {
+            selectedMarkId = id;
+            const mark = markersData.find(m => m.id === id);
+            if (!mark) return;
+            
+            // Fly to on map
+            if (leafletMarkers[id]) {
+                map.flyTo([mark.lat, mark.lon], Math.max(map.getZoom(), 10), { duration: 0.6 });
+                leafletMarkers[id].openPopup();
+            }
+            
+            if (openModal || document.getElementById('map-section').classList.contains('active')) {
+                showDetailModal(mark);
+            }
+            
+            // Also highlight in list if visible
+            highlightTableRow(id);
+        }
+        
+        function highlightTableRow(id) {
+            document.querySelectorAll('#boundary-table-body tr').forEach(row => {
+                row.classList.remove('!bg-emerald-100');
+                if (row.dataset.id === id) {
+                    row.classList.add('!bg-emerald-100');
+                    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }
+            });
+        }
+        
+        function showDetailModal(mark) {
+            document.getElementById('detail-modal').classList.remove('hidden');
+            document.getElementById('detail-modal').classList.add('flex');
+            
+            const adminOnly = !isAdmin();
+            
+            // Header
+            document.getElementById('modal-id').innerText = mark.id;
+            const nameInput = document.getElementById('modal-name');
+            nameInput.value = mark.name || '';
+            nameInput.disabled = adminOnly;   // Users cannot change name
+            
+            // Type and status selects
+            const typeSelect = document.getElementById('modal-type');
+            typeSelect.value = mark.boundary_type || 'state';
+            typeSelect.disabled = adminOnly;
+            
+            const statusSelect = document.getElementById('modal-status');
+            statusSelect.value = mark.status || 'current';
+            // Users can still change status (field reporting)
+            
+            // States (admin only)
+            const fromInput = document.getElementById('modal-state-from');
+            const toInput = document.getElementById('modal-state-to');
+            fromInput.value = mark.state_from || '';
+            toInput.value = mark.state_to || '';
+            fromInput.disabled = adminOnly;
+            toInput.disabled = adminOnly;
+            
+            // CRS and original coordinates
+            const crsSelect = document.getElementById('modal-crs');
+            const currentCrs = mark.crs || 'wgs84';
+            crsSelect.value = currentCrs;
+            window._previousCrs = currentCrs;   // for conversion on change
+
+            const coord1 = document.getElementById('modal-coord1');
+            const coord2 = document.getElementById('modal-coord2');
+            const useOrig = (mark.orig_y !== undefined && mark.orig_x !== undefined);
+            const valY = useOrig ? mark.orig_y : mark.lat;
+            const valX = useOrig ? mark.orig_x : mark.lon;
+
+            if (isGeographicCRS(currentCrs)) {
+                coord1.value = parseFloat(valY).toFixed(6);
+                coord2.value = parseFloat(valX).toFixed(6);
+            } else {
+                coord1.value = parseFloat(valY).toFixed(2);
+                coord2.value = parseFloat(valX).toFixed(2);
+            }
+
+            // Disable coordinate editing for non-admins
+            coord1.disabled = adminOnly;
+            coord2.disabled = adminOnly;
+            crsSelect.disabled = adminOnly;
+
+            updateDetailCoordLabels();
+            
+            // Remarks (everyone can add notes)
+            document.getElementById('modal-remarks').value = mark.remarks || '';
+            
+            // Photos
+            renderModalPhotos(mark);
+            
+            // Store current photos reference for uploads
+            window._currentModalMark = mark;
+            
+            // Update UI hints for role
+            const coordNote = document.querySelector('#detail-modal .text-\\[10px\\].text-emerald-600');
+            if (coordNote) {
+                coordNote.style.display = isAdmin() ? '' : 'none';
+            }
+
+            // Role notice
+            const notice = document.getElementById('modal-role-notice');
+            if (notice) {
+                notice.textContent = isAdmin() ? 'Admin • Full Edit' : 'User • Status Reporting Only';
+                notice.className = isAdmin() 
+                    ? 'text-[10px] px-2 py-px rounded bg-emerald-100 text-emerald-700' 
+                    : 'text-[10px] px-2 py-px rounded bg-slate-100 text-slate-500';
+            }
+
+            // Hide delete for regular users
+            const delBtn = document.getElementById('modal-delete-btn');
+            if (delBtn) delBtn.style.display = isAdmin() ? '' : 'none';
+        }
+        
+        function renderModalPhotos(mark) {
+            const container = document.getElementById('modal-photos');
+            container.innerHTML = '';
+            
+            if (!mark.photos || mark.photos.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'text-xs text-slate-400 col-span-full px-2 py-3';
+                empty.innerText = 'No photos attached. Click "Add Photo" above.';
+                container.appendChild(empty);
+                return;
+            }
+            
+            mark.photos.forEach((photoData, idx) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'photo-container';
+                
+                const img = document.createElement('img');
+                img.src = photoData;
+                img.className = 'photo-thumb';
+                img.onclick = () => openLightbox(photoData);
+                
+                const removeBtn = document.createElement('div');
+                removeBtn.className = 'photo-remove';
+                removeBtn.innerHTML = '×';
+                removeBtn.onclick = (e) => {
+                    e.stopImmediatePropagation();
+                    removePhotoFromCurrent(idx);
+                };
+                
+                wrapper.appendChild(img);
+                wrapper.appendChild(removeBtn);
+                container.appendChild(wrapper);
+            });
+        }
+        
+        function handlePhotoUpload(event) {
+            const files = event.target.files;
+            if (!selectedMarkId || !files.length) return;
+            
+            const markIndex = markersData.findIndex(m => m.id === selectedMarkId);
+            if (markIndex < 0) return;
+            const mark = markersData[markIndex];
+            
+            if (!mark.photos) mark.photos = [];
+            
+            let added = 0;
+            Array.from(files).forEach(file => {
+                if (mark.photos.length >= 4) return;
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    mark.photos.push(ev.target.result);
+                    added++;
+                    if (added === files.length || mark.photos.length >= 4) {
+                        saveToStorage();
+                        renderModalPhotos(mark);
+                        renderMarkers();
+                        applyFilters();
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+            
+            // reset input
+            event.target.value = '';
+        }
+        
+        function removePhotoFromCurrent(idx) {
+            if (!selectedMarkId) return;
+            const markIndex = markersData.findIndex(m => m.id === selectedMarkId);
+            if (markIndex < 0) return;
+            
+            const mark = markersData[markIndex];
+            if (!mark.photos) return;
+            
+            mark.photos.splice(idx, 1);
+            saveToStorage();
+            renderModalPhotos(mark);
+            renderMarkers();
+            applyFilters();
+        }
+        
+        function openLightbox(dataUrl) {
+            const lb = document.getElementById('lightbox');
+            const img = document.getElementById('lightbox-img');
+            img.src = dataUrl;
+            lb.classList.add('active');
+        }
+        
+        function closeLightbox() {
+            document.getElementById('lightbox').classList.remove('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('detail-modal').classList.remove('flex');
+            document.getElementById('detail-modal').classList.add('hidden');
+            selectedMarkId = null;
+            window._currentModalMark = null;
+        }
+        
+        function verifyToday() {
+            if (!selectedMarkId) return;
+            const idx = markersData.findIndex(m => m.id === selectedMarkId);
+            if (idx < 0) return;
+            
+            markersData[idx].status = 'current';
+            markersData[idx].last_updated = new Date().toISOString().slice(0, 10);
+            markersData[idx].remarks = (markersData[idx].remarks || '') + ' [Verified ' + new Date().toISOString().slice(0,10) + ']';
+            
+            saveToStorage();
+            const mark = markersData[idx];
+            showDetailModal(mark);   // refresh modal
+            applyFilters();
+            renderMarkers();
+        }
+        
+        function saveMarkDetails() {
+            if (!selectedMarkId) return;
+            const markIndex = markersData.findIndex(m => m.id === selectedMarkId);
+            if (markIndex === -1) return;
+            
+            const mark = markersData[markIndex];
+            const isAdminUser = isAdmin();
+            
+            // Always allow status and remarks updates (reporting)
+            mark.status = document.getElementById('modal-status').value;
+            mark.remarks = document.getElementById('modal-remarks').value;
+            mark.last_updated = new Date().toISOString().slice(0, 10);
+            
+            if (isAdminUser) {
+                // Full admin edits
+                mark.name = document.getElementById('modal-name').value.trim() || mark.name;
+                mark.boundary_type = document.getElementById('modal-type').value;
+                mark.state_from = document.getElementById('modal-state-from').value.trim();
+                mark.state_to = document.getElementById('modal-state-to').value.trim();
+
+                // Handle CRS + original coordinates
+                const newCrs = document.getElementById('modal-crs').value;
+                const c1 = parseFloat(document.getElementById('modal-coord1').value);
+                const c2 = parseFloat(document.getElementById('modal-coord2').value);
+
+                mark.crs = newCrs;
+                mark.orig_y = c1;
+                mark.orig_x = c2;
+
+                // Recompute WGS84 position
+                if (!isNaN(c1) && !isNaN(c2)) {
+                    const wgs = convertToWGS84(newCrs, c2, c1);
+                    if (!isNaN(wgs.lat)) mark.lat = wgs.lat;
+                    if (!isNaN(wgs.lon)) mark.lon = wgs.lon;
+                }
+            }
+            
+            saveToStorage();
+            closeModal();
+            
+            applyFilters();
+            renderMarkers();
+            renderBoundaryTable();
+        }
+        
+        function deleteCurrentMark() {
+            if (!selectedMarkId) return;
+            if (!isAdmin()) {
+                alert("Only Administrators can delete boundary marks.");
+                return;
+            }
+            if (!confirm(`Permanently delete boundary mark ${selectedMarkId}? This cannot be undone.`)) return;
+            
+            markersData = markersData.filter(m => m.id !== selectedMarkId);
+            saveToStorage();
+            closeModal();
+            
+            applyFilters();
+            renderMarkers();
+            renderBoundaryTable();
+        }
+        
+        // ============== ADD NEW MARK ==============
+        function showAddMarkerForm(usePendingLatLng = false) {
+            if (!isAdmin()) {
+                alert("Only Administrators are allowed to add new boundary marks.");
+                return;
+            }
+            const modal = document.getElementById('add-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // Default CRS to WGS84
+            document.getElementById('add-crs').value = 'wgs84';
+            updateAddCoordLabels();
+
+            // Pre-fill coords if from map right-click (in WGS84)
+            if (usePendingLatLng && pendingAddLatLng) {
+                document.getElementById('add-coord1').value = pendingAddLatLng.lat.toFixed(6);
+                document.getElementById('add-coord2').value = pendingAddLatLng.lng.toFixed(6);
+            } else {
+                // default center Malaysia in WGS84 (6 decimal precision)
+                document.getElementById('add-coord1').value = '5.800000';
+                document.getElementById('add-coord2').value = '101.300000';
+            }
+            
+            // generate suggested id
+            const nextNum = (Math.max(0, ...markersData.map(m => parseInt(m.id.split('-').pop()) || 0)) + 1).toString().padStart(3, '0');
+            document.getElementById('add-id').value = `BM-${nextNum}`;
+            
+            document.getElementById('add-name').value = 'New boundary mark';
+            document.getElementById('add-from').value = 'Kedah';
+            document.getElementById('add-to').value = 'Perak';
+            document.getElementById('add-status').value = 'current';
+            document.getElementById('add-type').value = 'state';
+            document.getElementById('add-remarks').value = '';
+        }
+        
+        function closeAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingAddLatLng = null;
+        }
+        
+        function saveNewMarker() {
+            const id = document.getElementById('add-id').value.trim() || 'BM-' + Date.now();
+            const name = document.getElementById('add-name').value.trim() || 'Unnamed mark';
+            const crs = document.getElementById('add-crs').value;
+            const val1 = parseFloat(document.getElementById('add-coord1').value);
+            const val2 = parseFloat(document.getElementById('add-coord2').value);
+            const type = document.getElementById('add-type').value;
+            const status = document.getElementById('add-status').value;
+            const from = document.getElementById('add-from').value.trim();
+            const to = document.getElementById('add-to').value.trim();
+            const remarks = document.getElementById('add-remarks').value.trim();
+            
+            if (isNaN(val1) || isNaN(val2)) {
+                alert("Please provide valid coordinates for the selected system.");
+                return;
+            }
+
+            // Convert input coordinates to WGS84 for map
+            const wgs = convertToWGS84(crs, val2, val1); // note: for projected val2=east=x, val1=north=y
+            const lat = wgs.lat;
+            const lon = wgs.lon;
+            
+            // Prevent duplicate ID
+            if (markersData.find(m => m.id === id)) {
+                if (!confirm(`ID "${id}" already exists. Overwrite?`)) {
+                    return;
+                }
+                // Remove old
+                markersData = markersData.filter(m => m.id !== id);
+            }
+            
+            const newMark = {
+                id, name, lat, lon,
+                status,
+                boundary_type: type,
+                state_from: from,
+                state_to: to,
+                remarks,
+                photos: [],
+                crs: crs,
+                orig_x: val2,   // easting or longitude
+                orig_y: val1,   // northing or latitude
+                last_updated: new Date().toISOString().slice(0, 10)
+            };
+            
+            // Handle optional initial photo
+            const photoInput = document.getElementById('add-photo');
+            if (photoInput && photoInput.files.length > 0) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    newMark.photos.push(e.target.result);
+                    finishAdd(newMark, id, lat, lon);
+                };
+                reader.readAsDataURL(photoInput.files[0]);
+                return; // async finish
+            }
+            
+            finishAdd(newMark, id, lat, lon);
+        }
+        
+        function finishAdd(newMark, id, lat, lon) {
+            markersData.push(newMark);
+            saveToStorage();
+            
+            closeAddModal();
+            
+            // Refresh UI
+            applyFilters();
+            renderMarkers();
+            renderBoundaryTable();
+            
+            // Fly to new
+            setTimeout(() => {
+                if (leafletMarkers[id]) {
+                    map.flyTo([lat, lon], 12);
+                    leafletMarkers[id].openPopup();
+                }
+            }, 280);
+        }
+        
+        // ============== CSV HANDLING ==============
+        function parseCSV(text) {
+            const lines = text.trim().split(/\r?\n/);
+            if (lines.length < 2) return [];
+            
+            // Parse header
+            const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+            const results = [];
+            
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                
+                // Basic CSV parse handling quotes loosely
+                const values = [];
+                let current = '';
+                let inQuotes = false;
+                
+                for (let char of lines[i]) {
+                    if (char === '"' && !inQuotes) {
+                        inQuotes = true;
+                    } else if (char === '"' && inQuotes) {
+                        inQuotes = false;
+                    } else if (char === ',' && !inQuotes) {
+                        values.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                values.push(current.trim());
+                
+                const row = {};
+                headers.forEach((h, idx) => {
+                    row[h] = values[idx] || '';
+                });
+                
+                // Required fields
+                if (!row.id || !row.lat || !row.lon) continue;
+                
+                const statusVal = (row.status || 'current').toLowerCase();
+                const validStatus = ['current', 'missing', 'refix'].includes(statusVal) ? statusVal : 'current';
+                
+                const boundaryVal = (row.boundary_type || 'state').toLowerCase();
+                const validType = ['state', 'international'].includes(boundaryVal) ? boundaryVal : 'state';
+                
+                const crsVal = (row.crs || 'wgs84').toLowerCase().replace(/\s+/g, '_');
+                const validCrs = ['wgs84', 'gdm2000', 'rso_geocentric', 'mrt48'].includes(crsVal) ? crsVal : 'wgs84';
+
+                const origX = row.orig_x ? parseFloat(row.orig_x) : (row.lon ? parseFloat(row.lon) : null);
+                const origY = row.orig_y ? parseFloat(row.orig_y) : (row.lat ? parseFloat(row.lat) : null);
+
+                // Compute WGS84 position
+                const wgsPos = (origX != null && origY != null) 
+                    ? convertToWGS84(validCrs, origX, origY) 
+                    : { lat: parseFloat(row.lat), lon: parseFloat(row.lon) };
+
+                results.push({
+                    id: row.id,
+                    name: row.name || row.id,
+                    lat: wgsPos.lat,
+                    lon: wgsPos.lon,
+                    crs: validCrs,
+                    orig_x: origX,
+                    orig_y: origY,
+                    status: validStatus,
+                    boundary_type: validType,
+                    state_from: row.state_from || 'Unknown',
+                    state_to: row.state_to || 'Unknown',
+                    remarks: row.remarks || '',
+                    photos: [],
+                    last_updated: new Date().toISOString().slice(0, 10)
+                });
+            }
+            return results;
+        }
+        
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            processCSVFile(file);
+            event.target.value = ''; // reset
+        }
+        
+        function processCSVFile(file) {
+            if (!isAdmin()) {
+                alert("Data upload is restricted to Administrators only.");
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const parsed = parseCSV(text);
+                
+                if (parsed.length === 0) {
+                    alert("No valid boundary marks found in the CSV. Please check the format.");
+                    return;
+                }
+                
+                const confirmMsg = `Found ${parsed.length} record(s). Import will overwrite any marks with matching IDs.\n\nProceed?`;
+                if (!confirm(confirmMsg)) return;
+                
+                // Merge / overwrite
+                parsed.forEach(newMark => {
+                    const existingIndex = markersData.findIndex(m => m.id === newMark.id);
+                    if (existingIndex !== -1) {
+                        markersData[existingIndex] = { ...markersData[existingIndex], ...newMark };
+                    } else {
+                        markersData.push(newMark);
+                    }
+                });
+                
+                saveToStorage();
+                applyFilters();
+                renderMarkers();
+                renderBoundaryTable();
+                
+                alert(`Successfully imported ${parsed.length} boundary mark(s).`);
+                
+                // Go to map view
+                switchSection('map-section');
+            };
+            reader.readAsText(file);
+        }
+        
+        function downloadTemplate() {
+            const link = document.createElement('a');
+            link.href = './miba-sample-boundary-marks.csv';
+            link.download = 'miba-boundary-template.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function importSampleData() {
+            if (!isAdmin()) {
+                alert("Only Administrators can import sample or new boundary data.");
+                return;
+            }
+            if (!confirm("Load the built-in sample data? This will replace current data.")) return;
+            markersData = JSON.parse(JSON.stringify(seedData));
+            saveToStorage();
+            resetFilters();
+            applyFilters();
+            renderMarkers();
+            renderBoundaryTable();
+            fitMapToMarkers();
+            switchSection('map-section');
+        }
+        
+        // ============== TABLE RENDER ==============
+        function renderBoundaryTable(filteredData = null) {
+            const tbody = document.getElementById('boundary-table-body');
+            tbody.innerHTML = '';
+            
+            const data = filteredData || markersData;
+            
+            // Clear stale selections that no longer exist
+            const existingIds = new Set(data.map(d => d.id));
+            [...selectedIds].forEach(id => { if (!existingIds.has(id)) selectedIds.delete(id); });
+            updateBulkToolbar();
+            
+            data.forEach(mark => {
+                const row = document.createElement('tr');
+                row.dataset.id = mark.id;
+                row.className = 'hover:bg-slate-50 transition';
+                
+                const isSelected = selectedIds.has(mark.id);
+                const statusBadge = `<span class="status-pill ${getStatusBadgeClasses(mark.status)}">${mark.status}</span>`;
+                
+                const typeBadge = mark.boundary_type === 'international' 
+                    ? `<span class="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-700 rounded-full">INTL</span>` 
+                    : `<span class="px-2 py-0.5 text-[10px] font-bold bg-violet-100 text-violet-700 rounded-full">STATE</span>`;
+                
+                const photoIndicator = (mark.photos && mark.photos.length > 0) 
+                    ? `<i class="fa-solid fa-camera text-emerald-500 ml-1" title="${mark.photos.length} photo(s)"></i>` : '';
+                
+                row.innerHTML = `
+                    <td class="py-3 px-2 w-7">
+                        <input type="checkbox" class="w-4 h-4 accent-emerald-600" ${isSelected ? 'checked' : ''} />
+                    </td>
+                    <td class="py-3 px-3 font-mono text-xs font-semibold text-emerald-700">${mark.id} ${photoIndicator}<br><span class="text-[10px] text-slate-400">${getCRSLabel(mark.crs)}</span></td>
+                    <td class="py-3 px-3 font-medium text-slate-800">${mark.name}</td>
+                    <td class="py-3 px-3">${typeBadge}</td>
+                    <td class="py-3 px-3 text-xs"><span class="font-medium">${mark.state_from}</span> / <span>${mark.state_to}</span></td>
+                    <td class="py-3 px-3 text-center">${statusBadge}</td>
+                    <td class="py-3 px-3 font-mono text-xs text-slate-500">${mark.lat.toFixed(6)}, ${mark.lon.toFixed(6)}</td>
+                    <td class="py-3 px-3">
+                        <div class="flex gap-1 justify-center">
+                            <button class="px-2.5 py-1 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl" onclick="event.stopImmediatePropagation(); selectMark('${mark.id}', true)">Edit</button>
+                            <button class="px-2.5 py-1 text-xs bg-white hover:bg-slate-100 border text-slate-700 rounded-xl" onclick="event.stopImmediatePropagation(); quickUpdateStatus('${mark.id}')">Status</button>
+                        </div>
+                    </td>
+                `;
+                
+                // Checkbox handling
+                const cb = row.querySelector('input[type="checkbox"]');
+                cb.addEventListener('click', (e) => {
+                    e.stopImmediatePropagation();
+                    if (cb.checked) {
+                        selectedIds.add(mark.id);
+                    } else {
+                        selectedIds.delete(mark.id);
+                    }
+                    updateBulkToolbar();
+                });
+                
+                // Row click (except checkbox area) opens detail
+                row.addEventListener('click', (e) => {
+                    if (e.target.tagName === 'INPUT') return;
+                    selectMark(mark.id, true);
+                });
+                
+                tbody.appendChild(row);
+            });
+        }
+        
+        function updateBulkToolbar() {
+            const toolbar = document.getElementById('bulk-toolbar');
+            const countEl = document.getElementById('bulk-count');
+            if (!toolbar || !countEl) return;
+            
+            const count = selectedIds.size;
+            countEl.textContent = `${count} selected`;
+            
+            if (count > 0) {
+                toolbar.classList.remove('hidden');
+                toolbar.classList.add('flex');
+            } else {
+                toolbar.classList.add('hidden');
+                toolbar.classList.remove('flex');
+            }
+        }
+        
+        function clearSelection() {
+            selectedIds.clear();
+            updateBulkToolbar();
+            renderBoundaryTable();
+        }
+        
+        function bulkUpdateStatus() {
+            if (selectedIds.size === 0) return;
+            const newStatus = prompt('Set new status for selected marks:\ncurrent | missing | refix', 'current');
+            if (!newStatus || !['current','missing','refix'].includes(newStatus)) {
+                alert('Invalid status');
+                return;
+            }
+            
+            let updated = 0;
+            markersData.forEach(mark => {
+                if (selectedIds.has(mark.id)) {
+                    mark.status = newStatus;
+                    mark.last_updated = new Date().toISOString().slice(0, 10);
+                    updated++;
+                }
+            });
+            
+            saveToStorage();
+            selectedIds.clear();
+            updateBulkToolbar();
+            applyFilters();
+            renderMarkers();
+            renderBoundaryTable();
+            alert(`Updated status on ${updated} mark(s).`);
+        }
+        
+        function bulkDelete() {
+            if (selectedIds.size === 0) return;
+            if (!isAdmin()) {
+                alert("Bulk delete is restricted to Administrators.");
+                return;
+            }
+            if (!confirm(`Delete ${selectedIds.size} selected boundary marks? This cannot be undone.`)) return;
+            
+            markersData = markersData.filter(m => !selectedIds.has(m.id));
+            saveToStorage();
+            selectedIds.clear();
+            updateBulkToolbar();
+            applyFilters();
+            renderMarkers();
+            renderBoundaryTable();
+        }
+        
+        function quickUpdateStatus(id) {
+            const idx = markersData.findIndex(m => m.id === id);
+            if (idx < 0) return;
+            
+            const current = markersData[idx].status;
+            const next = current === 'current' ? 'refix' : current === 'refix' ? 'missing' : 'current';
+            
+            markersData[idx].status = next;
+            markersData[idx].last_updated = new Date().toISOString().slice(0, 10);
+            
+            saveToStorage();
+            applyFilters();
+            renderMarkers();
+        }
+        
+        // ============== EXPORT ==============
+        function exportToCSV() {
+            if (markersData.length === 0) return;
+            
+            const headers = ['id', 'name', 'lat', 'lon', 'crs', 'orig_x', 'orig_y', 'status', 'boundary_type', 'state_from', 'state_to', 'remarks', 'photo_count', 'last_updated'];
+            let csv = headers.join(',') + '\n';
+            
+            markersData.forEach(row => {
+                const photoCount = (row.photos && row.photos.length) ? row.photos.length : 0;
+                const vals = headers.map(h => {
+                    let val;
+                    if (h === 'photo_count') val = photoCount;
+                    else if (h === 'crs') val = row.crs || 'wgs84';
+                    else if (h === 'orig_x') val = (row.orig_x !== undefined) ? row.orig_x : (row.lon || '');
+                    else if (h === 'orig_y') val = (row.orig_y !== undefined) ? row.orig_y : (row.lat || '');
+                    else val = (row[h] !== undefined ? String(row[h]) : '');
+                    if (val.includes(',') || val.includes('"')) {
+                        val = `"${val.replace(/"/g, '""')}"`;
+                    }
+                    return val;
+                });
+                csv += vals.join(',') + '\n';
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `miba-boundary-marks-${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function exportToGeoJSON() {
+            const features = markersData.map(mark => ({
+                type: "Feature",
+                geometry: {
+                    type: "Point",
+                    coordinates: [mark.lon, mark.lat]
+                },
+                properties: {
+                    id: mark.id,
+                    name: mark.name,
+                    status: mark.status,
+                    boundary_type: mark.boundary_type,
+                    state_from: mark.state_from,
+                    state_to: mark.state_to,
+                    remarks: mark.remarks,
+                    crs: mark.crs || 'wgs84',
+                    orig_x: mark.orig_x,
+                    orig_y: mark.orig_y,
+                    photo_count: (mark.photos || []).length,
+                    last_updated: mark.last_updated
+                }
+            }));
+            
+            const geojson = {
+                type: "FeatureCollection",
+                features: features
+            };
+            
+            const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `miba-boundary-marks-${new Date().toISOString().slice(0,10)}.geojson`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        // ============== PDF REPORT (using jsPDF + autoTable) ==============
+        function exportPDFReport(issuesOnly = false) {
+            const { jsPDF } = window.jspdf;
+            if (!jsPDF) {
+                alert("PDF library not loaded. Please refresh the page.");
+                return;
+            }
+            
+            let data = markersData;
+            if (issuesOnly) {
+                data = markersData.filter(m => m.status === 'missing' || m.status === 'refix');
+                if (data.length === 0) {
+                    alert("No marks with issues (Missing / Needs Refix) to report.");
+                    return;
+                }
+            }
+            
+            const doc = new jsPDF();
+            const today = new Date().toISOString().slice(0, 10);
+            
+            // Title
+            doc.setFontSize(18);
+            doc.text("MiBA — Malaysia Intelligence Boundary App", 14, 18);
+            
+            doc.setFontSize(10);
+            doc.text(`Generated: ${today}   |   Datum: WGS84 / ITRF2020 compatible`, 14, 25);
+            
+            // Summary
+            const total = data.length;
+            const currentC = data.filter(m => m.status === 'current').length;
+            const missingC = data.filter(m => m.status === 'missing').length;
+            const refixC = data.filter(m => m.status === 'refix').length;
+            
+            doc.setFontSize(11);
+            let summaryY = 34;
+            doc.text(`Total marks in report: ${total}`, 14, summaryY);
+            doc.text(`Current: ${currentC}   |   Missing: ${missingC}   |   Needs Refix: ${refixC}`, 14, summaryY + 6);
+            
+            if (issuesOnly) {
+                doc.setTextColor(180, 0, 0);
+                doc.text("ISSUES REPORT (Missing + Needs Refix only)", 14, summaryY + 13);
+                doc.setTextColor(0, 0, 0);
+            }
+            
+            // Table data
+            const tableData = data.map(m => [
+                m.id,
+                m.name.substring(0, 42),
+                m.status.toUpperCase(),
+                m.boundary_type === 'international' ? 'INTL' : 'STATE',
+                `${m.state_from} / ${m.state_to}`,
+                `${m.lat.toFixed(4)}, ${m.lon.toFixed(4)}`,
+                (m.remarks || '').substring(0, 48)
+            ]);
+            
+            doc.autoTable({
+                startY: issuesOnly ? summaryY + 20 : summaryY + 13,
+                head: [['ID', 'Name', 'Status', 'Type', 'States', 'Coordinates', 'Remarks']],
+                body: tableData,
+                styles: { fontSize: 8, cellPadding: 2 },
+                headStyles: { fillColor: [15, 23, 42] },
+                alternateRowStyles: { fillColor: [248, 250, 252] },
+                columnStyles: {
+                    0: { cellWidth: 26 },
+                    2: { cellWidth: 18 },
+                    5: { cellWidth: 32 }
+                },
+                margin: { left: 14, right: 14 }
+            });
+            
+            // Footer notes
+            const finalY = doc.lastAutoTable.finalY || 160;
+            doc.setFontSize(8);
+            doc.text("Note: Coordinates stored in decimal degrees (WGS84). Malaysia boundary data uses ITRF2020 / GDM2000.", 14, finalY + 10);
+            doc.text("This is a computer-generated report from MiBA. Verify with official JUPEM records for legal use.", 14, finalY + 15);
+            
+            const filename = issuesOnly ? 
+                `miba-issues-report-${today}.pdf` : 
+                `miba-boundary-report-${today}.pdf`;
+            
+            doc.save(filename);
+        }
+        
+        // ============== BOUNDARY LINES (MALAYSIA-THAILAND + sample state) ==============
+        function createBoundaryLines() {
+            // Approximate Malaysia-Thailand international border line segments
+            const intlBorderCoords = [
+                [6.85, 100.05], // Near Perlis / Thailand west
+                [6.65, 100.30],
+                [6.45, 100.45],
+                [6.25, 100.65],
+                [6.05, 100.95],
+                [5.85, 101.35],
+                [5.75, 101.70],
+                [5.95, 101.95], // Kelantan area
+                [6.05, 102.05]
+            ];
+            
+            // Another rough line representing a sample state boundary (Kedah - Perak)
+            const stateBorder = [
+                [6.05, 100.60],
+                [5.75, 100.75],
+                [5.55, 100.95]
+            ];
+            
+            const intlLayer = L.polyline(intlBorderCoords, {
+                color: '#0f766e',
+                weight: 3.5,
+                opacity: 0.65,
+                dashArray: '6, 3'
+            });
+            
+            const stateLayer = L.polyline(stateBorder, {
+                color: '#7c3aed',
+                weight: 2.5,
+                opacity: 0.55,
+                dashArray: '4, 2'
+            });
+            
+            const group = L.layerGroup([intlLayer, stateLayer]);
+            return group;
+        }
+        
+        let boundaryLinesVisible = true;
+        
+        function toggleBoundaryLines() {
+            if (!boundaryLines) {
+                boundaryLines = createBoundaryLines();
+            }
+            
+            if (boundaryLinesVisible) {
+                map.removeLayer(boundaryLines);
+                boundaryLinesVisible = false;
+                document.getElementById('border-btn-text').innerText = 'Show Borders';
+            } else {
+                boundaryLines.addTo(map);
+                boundaryLinesVisible = true;
+                document.getElementById('border-btn-text').innerText = 'Hide Borders';
+            }
+        }
+        
+        function fitMapToMarkers() {
+            if (markersData.length === 0) {
+                map.setView([4.8, 101.5], 7);
+                return;
+            }
+            
+            const bounds = L.latLngBounds(markersData.map(m => [m.lat, m.lon]));
+            map.fitBounds(bounds.pad(0.2));
+        }
+        
+        // ============== NAVIGATION ==============
+        function switchSection(sectionId) {
+            // Hide all
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Update tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active', 'text-white'));
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.add('text-slate-300'));
+            
+            let activeTabId = 'tab-map';
+            if (sectionId === 'list-section') activeTabId = 'tab-list';
+            if (sectionId === 'upload-section') activeTabId = 'tab-upload';
+            
+            const activeTab = document.getElementById(activeTabId);
+            if (activeTab) {
+                activeTab.classList.add('active', 'text-white');
+                activeTab.classList.remove('text-slate-300');
+            }
+            
+            // When showing list, make sure table is up-to-date
+            if (sectionId === 'list-section') {
+                renderBoundaryTable(applyFilters());
+            }
+
+            // RBAC: Prevent non-admins from seeing upload section
+            if (sectionId === 'upload-section' && !isAdmin()) {
+                alert("Upload Data is restricted to Administrators only.");
+                switchSection('map-section');
+                return;
+            }
+
+            // Show permission note in upload
+            if (sectionId === 'upload-section') {
+                const note = document.getElementById('upload-permission-note');
+                if (note) note.classList.toggle('hidden', isAdmin());
+            }
+        }
+        
+        // ============== FILE DROP SUPPORT ==============
+        function setupDropZone() {
+            const zone = document.getElementById('drop-zone');
+            
+            zone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                zone.classList.add('border-emerald-400', 'bg-emerald-50');
+            });
+            
+            zone.addEventListener('dragleave', function() {
+                zone.classList.remove('border-emerald-400', 'bg-emerald-50');
+            });
+            
+            zone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                zone.classList.remove('border-emerald-400', 'bg-emerald-50');
+                
+                const file = e.dataTransfer.files[0];
+                if (file && file.name.toLowerCase().endsWith('.csv')) {
+                    processCSVFile(file);
+                } else {
+                    alert("Please drop a valid .csv file.");
+                }
+            });
+        }
+        
+        // ============== INITIALIZATION ==============
+        function initializeApp() {
+            // Load data
+            loadFromStorage();
+            
+            // Load RBAC role (default user for security)
+            loadRole();
+
+            // Initialize coordinate system support (proj4)
+            initCoordinateSystems();
+            
+            // Init map
+            initMap();
+            
+            // Render initial markers
+            renderMarkers();
+            
+            // Initial statistics
+            updateStatistics();
+            
+            // Render table
+            renderBoundaryTable();
+            updateBulkToolbar();
+            
+            // Initial filter UI state
+            updateFilterUI();
+            
+            // Apply RBAC UI
+            updateRoleUI();
+
+            // Show hosted notice if running online (not file://)
+            if (location.protocol !== 'file:') {
+                const notice = document.getElementById('hosted-notice');
+                if (notice) notice.classList.remove('hidden');
+
+                const deployBtn = document.getElementById('deploy-btn');
+                if (deployBtn) deployBtn.style.display = 'none';
+
+                // Show the live URL for convenience
+                console.log('%c[MiBA] Running in hosted mode at: ' + location.href, 'color:#854d0e');
+            }
+            
+            // Setup drop zone
+            setupDropZone();
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                if (e.key === '/' && document.activeElement.tagName === 'BODY') {
+                    e.preventDefault();
+                    document.getElementById('search-input').focus();
+                }
+                if (e.key.toLowerCase() === 'a' && e.ctrlKey) {
+                    e.preventDefault();
+                    showAddMarkerForm();
+                }
+            });
+            
+            // Welcome: Show boundary lines initially
+            setTimeout(() => {
+                if (!boundaryLines) boundaryLines = createBoundaryLines();
+                boundaryLines.addTo(map);
+            }, 700);
+            
+            // Auto fit
+            setTimeout(() => {
+                if (markersData.length) fitMapToMarkers();
+            }, 900);
+            
+            // Default to map section
+            document.getElementById('map-section').classList.add('active');
+            
+            // Initial search bind
+            const search = document.getElementById('search-input');
+            search.addEventListener('keyup', function(ev) {
+                if (ev.key === 'Escape') {
+                    search.value = '';
+                    applyFilters();
+                }
+            });
+            
+            // Show hint for first time users
+            console.log('%c[MiBA] Malaysia Intelligence Boundary App initialized. Data persisted to localStorage.', 'color:#64748b');
+        }
+        
+        // Boot the app
+        window.onload = initializeApp;
+        
+        // Expose helpful commands in console (for developers)
+        window.MiBA = {
+            resetAllData: () => {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(OLD_STORAGE_KEY);
+                location.reload();
+            },
+            getData: () => markersData,
+            getRole: () => currentRole,
+            setRole: (role) => { currentRole = role; saveRole(); updateRoleUI(); },
+            exportNow: () => exportToCSV(),
+            exportPDF: (issues) => exportPDFReport(!!issues),
+            addDemoPhoto: (id) => {
+                const m = markersData.find(x => x.id === id);
+                if (!m) return alert('Not found');
+                if (!m.photos) m.photos = [];
+                // Tiny placeholder SVG as demo image
+                const svg = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iIzEwYjk4MSIvPjx0ZXh0IHg9IjUwIiB5PSI1NSIgZm9udC1zaXplPSIyMCIgZmlsbD0iI2ZmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+UEhPVE88L3RleHQ+PC9zdmc+';
+                m.photos.push(svg);
+                saveToStorage();
+                alert('Demo photo added to ' + id);
+                applyFilters();
+                renderMarkers();
+            }
+        };
+
+        // Backward compatibility alias
+        window.SempadanMY = window.MiBA;
+    </script>
+</body>
+</html>
