@@ -1,6 +1,6 @@
 # My One-Person Crypto Fund: Playbook
 
-Status: **v2 trend-hold passed the exam (SKEPTIC: passes, with caveats). Bot runs v2 in WATCH-ONLY. Paper broker ready. No real money.**
+Status: **v2 trend-hold passed the exam (SKEPTIC: passes, with caveats). Bot set to PAPER mode (v2). 30-day clock starts at the first cycle on your server. No real money.**
 
 | Part | Where | Status |
 |---|---|---|

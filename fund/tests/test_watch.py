@@ -39,6 +39,7 @@ def failed_exam(tmp_path, monkeypatch):
 def cfg():
     c = load_config()
     c["strategy_version"] = "v2"
+    c["watch_only"] = True          # these tests cover watch-only mode
     return c
 
 
