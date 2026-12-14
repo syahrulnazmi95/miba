@@ -1,0 +1,3 @@
+A closes bar 6 at 100 (unchanged): B entry rows=1, B qty=0.3031544187510158, halts=[]
+A closes bar 6 at 98 (later in the bar): B entry rows=1, B qty=0.30131469261678817, halts=[]
+A crashes to 50 at bar-6 close: B entry rows=0, B qty=None, halts=[(Timestamp('2020-01-02 00:00:00+0000', tz='UTC'), ('drawdown 15.21% >= limit 15%', "today's loss 15.17% >= limit 3%"))]
