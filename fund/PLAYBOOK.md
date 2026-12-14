@@ -17,7 +17,7 @@ Status: **v2 trend-hold passed the exam (SKEPTIC: passes, with caveats). Bot set
 | Trade refusal on failed exam | `fund/bot/gate.py` | done |
 | v2 trend-hold exam | `fund/reports/exam_2026-12-14_v2.md` | PASS, 1.01 vs BTC 0.82; worst drop -19% vs -77% |
 | SKEPTIC on v2 | `fund/reports/skeptic_v2_2026-12-14.md` | passes, with caveats |
-| Paper broker | `fund/bot/paper.py` | done, tested, off until you say "start paper" |
+| Paper broker | `fund/bot/paper.py` | ON (owner: "start paper", 2026-12-14) |
 | Watch-only bot + Telegram + reports | `fund/bot/watch.py`, `report.py`, `feed.py` | done, tested on live data |
 | Server setup guide | `fund/DEPLOY.md` | done |
 | Paper trading starts | | Day 7 |
