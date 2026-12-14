@@ -1,0 +1,3 @@
+# Live bot state stays on the server, not in git.
+*
+!.gitignore

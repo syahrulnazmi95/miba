@@ -1,0 +1,30 @@
+# My One-Person Crypto Fund: Playbook
+
+Status: **Day 1 of 7 done. Paper mode. No real money.**
+
+| Part | Where | Status |
+|---|---|---|
+| Config (your answers) | `fund/config.yaml` | done |
+| Team (7 agents) | `.claude/agents/` | done |
+| Emergency brake | `fund/bot/brake.py`, `fund/bot/gate.py` | done, 23 tests |
+| Brake guard hook | `.claude/hooks/order_guard.py` | done, 7 tests |
+| Owner restart | `python3 -m fund.bot.restart` | done |
+| Regime detector | `fund/bot/regime.py` | Day 2 |
+| Strategies | `fund/strategies/` | Day 3 |
+| Exam results | `fund/reports/exam_*.md` | Day 4-5 |
+| Bot + server + Telegram | `fund/bot/`, `fund/DEPLOY.md` | Day 6 |
+| Paper trading starts | | Day 7 |
+
+## Team map
+You talk only to the lead (Claude). The lead hands work out like this:
+SCOUT (what to look at) -> REGIME (what the market is doing) -> QUANT (the rules) ->
+SKEPTIC (tries to break them) -> RISK (the brake) -> ENGINEER (builds it) -> AUDITOR (writes it all down)
+
+## How the brake protects you
+1. Every order passes `brake.check()`. The code checks drawdown, today's loss, risk per trade, the stop, fresh data and the trade limits.
+2. Only `gate.submit()` can hand an order to the broker, and the broker refuses anything without a passed check.
+3. A Claude Code hook blocks any attempt to place orders some other way, blocks secrets in files, and locks `mode: live` until you type "go live" after 30 paper days.
+4. Down 15% from peak sets a HALTED latch. Only you clear it, by typing RESTART on the server.
+
+## Run the safety tests yourself
+    python3 -m pytest fund/tests -q

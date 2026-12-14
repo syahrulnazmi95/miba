@@ -43,6 +43,10 @@ brake:
   stop_required: true          # no order goes out without a stop attached
   max_data_age_minutes: 10     # stale price feed = no trading
 
+# ---------- COSTS (used by the brake and the exam) ----------
+fee_rate_per_side: 0.001       # Binance spot 0.1% per buy or sell
+slippage_per_side: 0.0005      # 0.05% assumed price slip per order
+
 # ---------- NEVER ----------
 never:
   - leverage, margin or futures
