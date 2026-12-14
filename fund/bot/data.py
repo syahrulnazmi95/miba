@@ -144,19 +144,28 @@ def main(argv=None) -> int:
     ap.add_argument("symbols", nargs="*")
     ap.add_argument("--interval", default="4h", choices=list(INTERVAL_HOURS))
     ap.add_argument("--all-usdt", action="store_true")
+    ap.add_argument("--skip-existing", action="store_true", help="skip coins already saved")
+    ap.add_argument("--parallel", type=int, default=1, help="coins downloaded at once")
     a = ap.parse_args(argv)
     symbols = list_usdt_symbols() if a.all_usdt else a.symbols
+    if a.skip_existing:
+        symbols = [s for s in symbols if not (DATA_DIR / a.interval / f"{s}.csv.gz").exists()]
     print(f"{len(symbols)} symbols, interval {a.interval}", flush=True)
     failed = []
-    for i, s in enumerate(symbols, 1):
+
+    def one(s):
         try:
             df = download(s, a.interval)
             save(df, s, a.interval)
-            print(f"[{i}/{len(symbols)}] {s}: {df.open_time.iloc[0]:%Y-%m-%d} -> "
-                  f"{df.open_time.iloc[-1]:%Y-%m-%d %H:%M}, {gap_report(df, a.interval)}", flush=True)
+            return (f"{s}: {df.open_time.iloc[0]:%Y-%m-%d} -> "
+                    f"{df.open_time.iloc[-1]:%Y-%m-%d %H:%M}, {gap_report(df, a.interval)}")
         except Exception as e:  # keep going, report at the end
             failed.append(s)
-            print(f"[{i}/{len(symbols)}] {s}: FAILED {e}", flush=True)
+            return f"{s}: FAILED {e}"
+
+    with ThreadPoolExecutor(a.parallel) as pool:
+        for i, msg in enumerate(pool.map(one, symbols), 1):
+            print(f"[{i}/{len(symbols)}] {msg}", flush=True)
     stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
     print(f"done {stamp}; failed: {failed or 'none'}")
     return 1 if failed and not a.all_usdt else 0
