@@ -1,6 +1,6 @@
 # My One-Person Crypto Fund: Playbook
 
-Status: **Day 2 of 7 done. Paper mode. No real money.**
+Status: **Day 4: exam FAILED (2026-12-14). Bot refuses to trade. No real money.**
 
 | Part | Where | Status |
 |---|---|---|
@@ -11,8 +11,10 @@ Status: **Day 2 of 7 done. Paper mode. No real money.**
 | Owner restart | `python3 -m fund.bot.restart` | done |
 | Price data (real, checked) | `fund/bot/data.py` | done |
 | Regime detector | `fund/bot/regime.py` | done, fix 1 awaiting you |
-| Strategies | `fund/strategies/` | Day 3 |
-| Exam results | `fund/reports/exam_*.md` | Day 4-5 |
+| Backtest engine | `fund/bot/backtest.py` | done, audited by SKEPTIC |
+| Strategies | `fund/strategies/` | v1 (ranging off, fix 4) |
+| Exam results | `fund/reports/exam_2026-12-14.md` | FAIL: return/risk 0.44 vs BTC 0.82 |
+| Trade refusal on failed exam | `fund/bot/gate.py` | done |
 | Bot + server + Telegram | `fund/bot/`, `fund/DEPLOY.md` | Day 6 |
 | Paper trading starts | | Day 7 |
 

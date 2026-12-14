@@ -149,6 +149,10 @@ def main() -> int:
     }
     verdict = "PASS" if all(checks.values()) else "FAIL: " + "; ".join(k for k, ok in checks.items() if not ok)
     write_report(table, trades, S, S2, B, checks, verdict, clean, len(prices))
+    import json
+    (FUND_DIR / "reports" / "exam_status.json").write_text(json.dumps({
+        "date": date.today().isoformat(), "passed": verdict == "PASS", "verdict": verdict,
+        "fund_sharpe": round(S["sharpe"], 3), "btc_sharpe": round(B["sharpe"], 3)}, indent=2) + "\n")
     print(verdict)
     return 0
 

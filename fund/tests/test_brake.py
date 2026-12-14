@@ -22,6 +22,13 @@ def halt_file(tmp_path):
 
 
 @pytest.fixture
+def exam_ok(tmp_path):
+    f = tmp_path / "exam_status.json"
+    f.write_text('{"passed": true, "verdict": "PASS"}')
+    return f
+
+
+@pytest.fixture
 def account():
     return Account(equity=200.0, peak_equity=200.0, day_start_equity=200.0, open_symbols=())
 
@@ -150,23 +157,23 @@ class FakeNotifier:
         self.messages.append(text)
 
 
-def test_gate_places_good_order(order, account, cfg, halt_file):
+def test_gate_places_good_order(order, account, cfg, halt_file, exam_ok):
     b, n = FakeBroker(), FakeNotifier()
-    gate.submit(order, account, cfg, b, n, halt_file=halt_file, now=NOW)
+    gate.submit(order, account, cfg, b, n, halt_file=halt_file, now=NOW, exam_file=exam_ok)
     assert b.placed == [order] and not b.paused and not n.messages
 
 
-def test_gate_failure_cancels_pauses_alerts(order, account, cfg, halt_file):
+def test_gate_failure_cancels_pauses_alerts(order, account, cfg, halt_file, exam_ok):
     b, n = FakeBroker(), FakeNotifier()
-    gate.submit(replace(order, stop_price=None), account, cfg, b, n, halt_file=halt_file, now=NOW)
+    gate.submit(replace(order, stop_price=None), account, cfg, b, n, halt_file=halt_file, now=NOW, exam_file=exam_ok)
     assert b.placed == [] and b.cancelled and b.paused and n.messages
     assert not halt_file.exists()
 
 
-def test_gate_drawdown_sets_latch(order, account, cfg, halt_file):
+def test_gate_drawdown_sets_latch(order, account, cfg, halt_file, exam_ok):
     b, n = FakeBroker(), FakeNotifier()
     acc = replace(account, equity=165.0, day_start_equity=165.0)
-    gate.submit(order, acc, cfg, b, n, halt_file=halt_file, now=NOW)
+    gate.submit(order, acc, cfg, b, n, halt_file=halt_file, now=NOW, exam_file=exam_ok)
     assert halt_file.exists() and "HALTED" in n.messages[0]
 
 
@@ -176,3 +183,22 @@ def test_broker_refuses_unapproved(order, account, cfg, halt_file):
         gate.require_approval(bad)
     with pytest.raises(PermissionError):
         gate.require_approval(order)  # a raw order is not an approval
+
+
+def test_gate_refuses_when_exam_failed(order, account, cfg, halt_file, tmp_path):
+    f = tmp_path / "exam_status.json"
+    f.write_text('{"passed": false, "verdict": "FAIL: return/risk"}')
+    b, n = FakeBroker(), FakeNotifier()
+    r = gate.submit(order, account, cfg, b, n, halt_file=halt_file, now=NOW, exam_file=f)
+    assert not r.ok and b.placed == [] and "REFUSED" in n.messages[0]
+
+
+def test_gate_refuses_when_no_exam(order, account, cfg, halt_file, tmp_path):
+    b, n = FakeBroker(), FakeNotifier()
+    r = gate.submit(order, account, cfg, b, n, halt_file=halt_file, now=NOW, exam_file=tmp_path / "none.json")
+    assert not r.ok and b.placed == []
+
+
+def test_real_exam_status_blocks_today(order, account, cfg, halt_file):
+    """Today's committed exam result is a FAIL, so the real gate must refuse."""
+    assert gate.exam_passed()[0] is False

@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-14",
+  "passed": false,
+  "verdict": "FAIL: 1. return/risk beats buy-and-hold BTC",
+  "fund_sharpe": 0.44,
+  "btc_sharpe": 0.82
+}

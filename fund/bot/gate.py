@@ -11,8 +11,22 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
+import json
+
 from . import brake
 from .brake import Account, BrakeResult, Order
+from .config import FUND_DIR
+
+EXAM_STATUS = FUND_DIR / "reports" / "exam_status.json"
+
+
+def exam_passed(path: Path = EXAM_STATUS) -> tuple[bool, str]:
+    """The bot refuses to trade (paper or live) until the latest exam says PASS."""
+    try:
+        s = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return False, "no exam result found: run python3 -m fund.bot.exam"
+    return bool(s.get("passed")), s.get("verdict", "unknown")
 
 
 class Broker(Protocol):
@@ -26,7 +40,14 @@ class Notifier(Protocol):
 
 
 def submit(order: Order, account: Account, cfg: dict, broker: Broker, notifier: Notifier,
-           halt_file: Path = brake.HALT_FILE, now=None) -> BrakeResult:
+           halt_file: Path = brake.HALT_FILE, now=None, exam_file: Path = EXAM_STATUS) -> BrakeResult:
+    passed, verdict = exam_passed(exam_file)
+    if not passed and not order.closes_position:
+        result = BrakeResult(ok=False, order=order, reasons=(f"exam not passed ({verdict}): bot refuses to trade",))
+        broker.cancel_open_entry_orders()
+        broker.pause()
+        notifier.send(f"REFUSED: {order.side} {order.symbol}. The strategies have not passed the exam.\n{verdict}")
+        return result
     result = brake.check(order, account, cfg, now=now, halt_file=halt_file)
     if result.ok:
         broker.place(result)
