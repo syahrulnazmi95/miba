@@ -1,6 +1,6 @@
 # My One-Person Crypto Fund: Playbook
 
-Status: **Day 1 of 7 done. Paper mode. No real money.**
+Status: **Day 2 of 7 done. Paper mode. No real money.**
 
 | Part | Where | Status |
 |---|---|---|
@@ -9,7 +9,8 @@ Status: **Day 1 of 7 done. Paper mode. No real money.**
 | Emergency brake | `fund/bot/brake.py`, `fund/bot/gate.py` | done, 23 tests |
 | Brake guard hook | `.claude/hooks/order_guard.py` | done, 7 tests |
 | Owner restart | `python3 -m fund.bot.restart` | done |
-| Regime detector | `fund/bot/regime.py` | Day 2 |
+| Price data (real, checked) | `fund/bot/data.py` | done |
+| Regime detector | `fund/bot/regime.py` | done, fix 1 awaiting you |
 | Strategies | `fund/strategies/` | Day 3 |
 | Exam results | `fund/reports/exam_*.md` | Day 4-5 |
 | Bot + server + Telegram | `fund/bot/`, `fund/DEPLOY.md` | Day 6 |
