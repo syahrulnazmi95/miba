@@ -24,11 +24,12 @@ Then on the server:
 ## 3. Get the code onto the server
 Your GitHub repo is private, so give the server a **read-only deploy key**:
 
+    sudo -u fund mkdir -p -m 700 /home/fund/.ssh
     sudo -u fund ssh-keygen -t ed25519 -N "" -f /home/fund/.ssh/id_ed25519
     cat /home/fund/.ssh/id_ed25519.pub
 
 Copy the line it prints. On GitHub go to your `miba` repo → Settings → Deploy keys → Add deploy key.
-Paste it and leave **"Allow write access" unticked**. Then:
+Paste it and leave **"Allow write access" unticked**. Then (answer `yes` if asked "Are you sure you want to continue connecting?"):
 
     sudo -u fund git clone -b claude/lucid-davinci-2tnzon git@github.com:syahrulnazmi95/miba.git /home/fund/miba
     sudo -u fund python3 -m venv /home/fund/miba/.venv
@@ -48,7 +49,7 @@ Paste it and leave **"Allow write access" unticked**. Then:
 
     Then:
 
-        chmod 600 /etc/fund-bot.env
+        chown root:fund /etc/fund-bot.env && chmod 640 /etc/fund-bot.env
 
 ## 5. Test one cycle
 
