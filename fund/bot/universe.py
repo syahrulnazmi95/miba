@@ -4,7 +4,7 @@ For every date D, a coin is in the universe if, using only days BEFORE D:
   - it has traded on Binance spot for at least `min_listing_days` days (config: 90)
   - its average daily USDT volume over the last 30 days is at least min_daily_volume_usdt ($5M)
   - it ranks in the top `top_n` (200) by that 30-day average volume
-  - it is not a stablecoin, leveraged token (BTCUP/BTCDOWN...), wrapped coin or fiat pair
+  - it is not a stablecoin, leveraged token (BTCUP/BTCDOWN...), wrapped coin, fiat pair or tokenized stock
 
 Coins that were later delisted are included while they were trading, so the
 backtest suffers the same losers the real fund would have.
@@ -23,12 +23,15 @@ STABLE_OR_FIAT = {
     "IDRT", "BKRW", "TRY", "BRL", "RUB", "UAH", "NGN", "ZAR", "BIDR", "VAI", "PAXG", "XAUT", "USTC",
 }
 WRAPPED = {"WBTC", "WBETH", "WETH", "BETH", "BNSOL", "STETH", "WSTETH"}
+# Tokenized stocks / stock funds (owner wants crypto only). Found in the 2025-26 lists.
+STOCK_TOKENS = {"CRCLB", "GOOGLB", "INTCB", "MSTRB", "NBISB", "NVDAB", "QQQB", "SKHYB", "SNDKB",
+                "SNXXB", "SOXLB", "SOXSB", "SPCXB", "TQQQB", "TSLAB", "KORUB", "MUB"}
 TOP_N, VOLUME_DAYS, MIN_LISTING_DAYS = 200, 30, 90
 
 
 def is_excluded(symbol: str, all_bases: set[str]) -> bool:
     base = symbol[:-4] if symbol.endswith("USDT") else symbol
-    if base in STABLE_OR_FIAT or base in WRAPPED:
+    if base in STABLE_OR_FIAT or base in WRAPPED or base in STOCK_TOKENS:
         return True
     for suffix in ("UP", "DOWN", "BULL", "BEAR"):        # leveraged tokens, e.g. BTCUP, ETHBEAR
         if base.endswith(suffix) and base[: -len(suffix)] in all_bases:

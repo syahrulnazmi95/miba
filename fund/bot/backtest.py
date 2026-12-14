@@ -48,13 +48,26 @@ class Result:
     daily_brakes: int = 0
 
 
-def prepare(prices: dict[str, pd.DataFrame], market: pd.DataFrame, strategies: dict) -> dict:
-    """Per coin: price arrays, effective regime per bar, and each strategy's signals."""
+def _utc(x) -> pd.Timestamp:
+    t = pd.Timestamp(x)
+    return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
+
+
+def regimes_for(prices: dict[str, pd.DataFrame], market: pd.DataFrame) -> dict:
+    """Effective regime per bar for each coin. Doesn't depend on strategy settings, so compute once."""
     mkt_lab = regime.label(market)
+    return {sym: regime.effective(regime.label(df.reset_index(drop=True)), mkt_lab).to_numpy()
+            for sym, df in prices.items()}
+
+
+def prepare(prices: dict[str, pd.DataFrame], market: pd.DataFrame, strategies: dict,
+            regimes: dict | None = None) -> dict:
+    """Per coin: price arrays, effective regime per bar, and each strategy's signals."""
+    regimes = regimes or regimes_for(prices, market)
     out = {}
     for sym, df in prices.items():
         df = df.reset_index(drop=True)
-        eff = regime.effective(regime.label(df), mkt_lab).to_numpy()   # regime for trading AT bar j
+        eff = regimes[sym]                                              # regime for trading AT bar j
         inds = {name: s.indicators(df) for name, s in strategies.items()}
         sigs = {name: s.entry(inds[name]).fillna(False).to_numpy(bool) for name, s in strategies.items()}
         out[sym] = {
@@ -73,9 +86,22 @@ def run(prices: dict[str, pd.DataFrame], market: pd.DataFrame, strategies: dict,
     data = prepared or prepare(prices, market, strategies)
     timeline = sorted({t for d in data.values() for t in d["pos"]})
     if start is not None:
-        timeline = [t for t in timeline if t >= pd.Timestamp(start, tz="UTC")]
+        timeline = [t for t in timeline if t >= _utc(start)]
     if end is not None:
-        timeline = [t for t in timeline if t < pd.Timestamp(end, tz="UTC")]
+        timeline = [t for t in timeline if t < _utc(end)]
+
+    # entry events: bar j where the regime allows buying and that regime's signal fired at j-1
+    events: dict = {}
+    for sym, d in data.items():
+        reg = d["regime"]
+        for name in d["sig"]:
+            if name in ("free fall", "unknown"):
+                continue
+            fired = np.zeros(len(reg), bool)
+            fired[1:] = d["sig"][name][:-1]
+            for j in np.flatnonzero(fired & (reg == name)):
+                events.setdefault(d["t"][j], []).append((sym, int(j), name))
+    events = {pd.Timestamp(k): v for k, v in events.items()}
 
     cost = cfg["slippage_per_side"]
     fee = cfg["fee_rate_per_side"]
@@ -138,17 +164,12 @@ def run(prices: dict[str, pd.DataFrame], market: pd.DataFrame, strategies: dict,
         # 2) entries at this bar's open, from signals at the previous close
         if not halted and not day_blocked:
             candidates = []
-            for sym, d in data.items():
+            for sym, j, reg in events.get(t, ()):
                 if sym in open_pos:
-                    continue
-                j = d["pos"].get(t)
-                if j is None or j == 0:
                     continue
                 if universe is not None and sym not in universe.get(today.date(), ()):
                     continue
-                reg = d["regime"][j]
-                if reg in ("free fall", "unknown") or not d["sig"][reg][j - 1]:
-                    continue
+                d = data[sym]
                 candidates.append((d["qv"][j - 1], sym, reg, j))
             for _, sym, reg, j in sorted(candidates, reverse=True):
                 if len(open_pos) >= cfg["max_open_trades"]:

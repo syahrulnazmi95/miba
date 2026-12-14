@@ -13,6 +13,7 @@ def test_exclusions():
     assert universe.is_excluded("WBTCUSDT", bases)
     assert not universe.is_excluded("JUPUSDT", bases)      # ends in UP but is a real coin
     assert not universe.is_excluded("BTCUSDT", bases)
+    assert universe.is_excluded("NVDABUSDT", bases)        # tokenized stock
 
 
 def test_no_hindsight_and_listing_age():
