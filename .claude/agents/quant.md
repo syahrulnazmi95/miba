@@ -16,7 +16,7 @@ Write exactly one strategy file per regime: `calm.py`, `ranging.py`, `nervous.py
 
 ## Starting ideas (the exam decides what survives)
 - calm: buy the pullback to the 20-bar EMA in an uptrend. Stop 2×ATR. Trail 3×ATR.
-- ranging: buy near the lower edge of the 20-bar band when RSI turns up from below 30. Target the middle band. Stop 1.5×ATR under the band.
+- ranging: SWITCHED OFF by fix 4 (owner, 2026-12-14). Do not re-enable without an owner "apply". Original idea: buy near the lower edge of the 20-bar band when RSI turns up from below 30. Target the middle band. Stop 1.5×ATR under the band.
 - nervous: the same signals at half risk, with stops 1.5× wider.
 - free_fall: opens nothing, and tightens open stops to 1×ATR.
 

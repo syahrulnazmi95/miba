@@ -38,11 +38,19 @@ def test_label_ignores_the_bar_itself():
     assert before.equals(after)
 
 
-def test_confirmation_needs_three_bars():
-    raw = pd.Series(["calm"] * 3 + ["ranging"] * 2 + ["calm"] + ["ranging"] * 3)
+def test_calmer_regime_needs_three_bars():
+    raw = pd.Series(["ranging"] * 3 + ["calm"] * 2 + ["ranging"] + ["calm"] * 3)
     conf = regime.confirm(raw).tolist()
-    assert conf[:8] == ["calm"] * 8          # 2-bar blip ignored, then streak restarts
-    assert conf[8] == "ranging"               # third ranging bar in a row confirms
+    assert conf[:8] == ["ranging"] * 8        # 2-bar calm blip ignored, then streak restarts
+    assert conf[8] == "calm"                  # third calm bar in a row confirms
+
+
+def test_more_danger_counts_at_once():
+    raw = pd.Series(["calm"] * 4 + ["free fall"] + ["calm"] * 2 + ["nervous"])
+    conf = regime.confirm(raw).tolist()
+    assert conf[4] == "free fall"             # fix 2: no 12-hour wait for danger
+    assert conf[5:7] == ["free fall"] * 2     # all-clear still needs 3 bars
+    assert conf[7] == "free fall"             # nervous is calmer than free fall: must wait 3 bars
 
 
 def test_unknown_until_enough_history():

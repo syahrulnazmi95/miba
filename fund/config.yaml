@@ -61,6 +61,12 @@ timezone: "UTC"                # CHANGE ME to your city, e.g. "Europe/London"
 daily_report: "08:00"
 night_shift: "02:00"
 
+# ---------- EXAM RULES ----------
+exam:
+  fresh_account_each_window: true   # fix 3: every test window starts at $200
+  brake_trip_fails_window: true     # fix 3: a drawdown halt inside a window = that window fails
+  min_years: 5
+
 # ---------- GOING LIVE ----------
 paper_days_required: 30
 go_live_phrase: "go live"

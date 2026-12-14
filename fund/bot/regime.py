@@ -10,7 +10,8 @@ Raw rules, checked in this order on each closed bar:
   nervous   : 14-bar ATR% in the top 20% of its own last 2190 bars (1 year of 4h)
   calm      : close > 50-bar avg > 200-bar avg AND ADX(14) > 25
   ranging   : everything else
-A change becomes official only after the raw label repeats 3 bars in a row.
+A move to a MORE cautious regime counts at once (fix 2). A move to a calmer
+regime becomes official only after the raw label repeats 3 bars in a row.
 
     python3 -m fund.bot.regime              # today's market regime in one line
     python3 -m fund.bot.regime SOLUSDT      # a coin's effective regime
@@ -87,6 +88,8 @@ def confirm(raw: pd.Series, n: int = CONFIRM_BARS) -> pd.Series:
             current = "unknown"
         elif current == "unknown" or streak >= n:
             current = lab
+        elif CAUTION[lab] > CAUTION[current]:      # fix 2 (owner applied 2026-12-14):
+            current = lab                          # more danger counts at once
         confirmed.append(current)
     return pd.Series(confirmed, index=raw.index, dtype=object)
 

@@ -38,7 +38,7 @@ def test_no_look_ahead(name):
                                    p_sig.fillna(False).astype(bool), check_names=False)
 
 
-@pytest.mark.parametrize("name", ["calm", "ranging", "nervous"])
+@pytest.mark.parametrize("name", ["calm", "nervous"])
 def test_stops_below_entry_and_some_signals(name):
     s, df = STRATS[name], walk(3000)
     ind = s.indicators(df)
@@ -59,3 +59,11 @@ def test_nervous_is_half_size_and_wider():
 def test_free_fall_never_enters():
     s, df = STRATS["free fall"], walk()
     assert not s.entry(s.indicators(df)).fillna(False).any()
+
+
+def test_fix4_ranging_is_off_everywhere():
+    df = walk(3000)
+    r, n = STRATS["ranging"], STRATS["nervous"]
+    assert not r.entry(r.indicators(df)).any()
+    ind = n.indicators(df)
+    assert not (n.entry(ind) & (ind["source"] == "ranging")).any()

@@ -14,7 +14,7 @@ For each closed bar, using **only bars before it**:
 - **nervous**: not free fall, AND 14-bar ATR% is in the top 20% of the past 2190 bars (1 year).
 - **calm**: not the above, AND close above the 50-bar average, the 50-bar above the 200-bar, and ADX(14) above 25.
 - **ranging**: everything else.
-- A change becomes official only after the new raw label shows **3 bars in a row**. Until then, the old label stands.
+- A move to a **more cautious** regime (calm < ranging < nervous < free fall) counts at once. A move to a **calmer** regime becomes official only after the new raw label shows **3 bars in a row** (fix 2, owner applied 2026-12-14).
 - Market regime = BTCUSDT. A coin's effective regime is the more cautious of the market's and its own (order: free fall > nervous > ranging > calm).
 
 ## Never

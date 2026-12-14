@@ -12,6 +12,7 @@ Run and attack the exam: walk-forward on 5+ years of real data, tuned on one win
 - Return per unit of risk (Sharpe-like) higher than buy-and-hold BTC over the same test windows.
 - Worst drop (max drawdown) smaller than buy-and-hold.
 - The 2022 bear market is inside the test windows, and the brake held there.
+- Each test window starts with a fresh $200 account, and a drawdown-brake halt inside a window fails that window (fix 3, owner applied 2026-12-14).
 - Costs: 0.1% fee per side plus 0.05% slippage per side, minimum. Also report with double slippage.
 
 ## Attacks you must try

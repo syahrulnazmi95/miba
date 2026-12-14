@@ -1,4 +1,6 @@
-"""RANGING: buy an oversold turn near the lower Bollinger band, sell at the middle band.
+"""RANGING (switched OFF by fix 4: never buys; in ranging markets the bot waits).
+
+Original rules, kept for the record: buy an oversold turn near the lower Bollinger band, sell at the middle band.
 
 Entry : at the close of a 4h bar, when RSI(14) was below 30 on the PREVIOUS bar and is
         higher on THIS bar (turning up), and this bar closed below the middle band
@@ -24,6 +26,7 @@ RSI_LEN = 14            # Wilder RSI
 RSI_OVERSOLD = 30.0     # previous bar's RSI must be below this
 ATR_LEN = 14            # Wilder ATR
 STOP_ATR = 1.5          # stop distance below the lower band, in ATRs
+ENABLED = False         # fix 4 (owner applied 2026-12-14): signal off here AND inside nervous
 
 
 def _atr(df: pd.DataFrame, n: int) -> pd.Series:
@@ -52,7 +55,7 @@ def indicators(df: pd.DataFrame) -> pd.DataFrame:
     ind["atr"] = _atr(df, ATR_LEN)
     prev_rsi = ind["rsi"].shift(1)
     turn_up = (prev_rsi < RSI_OVERSOLD) & (ind["rsi"] > prev_rsi)
-    ind["signal_ranging"] = (turn_up & (c < ind["middle"])).fillna(False).astype(bool)
+    ind["signal_ranging"] = (turn_up & (c < ind["middle"]) & ENABLED).fillna(False).astype(bool)
     return ind
 
 
