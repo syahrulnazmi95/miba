@@ -1,0 +1,1 @@
+same-bar re-entries after an exit (excluding self): 10 {'time': 10} pnl 5.2899

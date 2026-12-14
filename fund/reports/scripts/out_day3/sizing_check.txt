@@ -1,0 +1,5 @@
+risk_usdt / (1% x RISK_FRACTION x equity at previous close): median 1.0000, min 0.9933, max 1.0125
+trades with risk below 95% of target (cash-capped): 0 of 235
+trades with risk above 101% of target: 1
+position size as % of equity: median 19.3%, max 70.9%
+equity peak 251.23 at 2021-02-21 16:00:00+00:00; halt equity 211.20; final 211.20

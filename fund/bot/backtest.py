@@ -101,6 +101,7 @@ def run(prices: dict[str, pd.DataFrame], market: pd.DataFrame, strategies: dict,
         del open_pos[p.symbol]
 
     def mark(i_time) -> float:
+        """Equity at the CLOSE of bar i_time. Only call after that bar has finished."""
         val = cash
         for p in open_pos.values():
             d = data[p.symbol]
@@ -108,6 +109,15 @@ def run(prices: dict[str, pd.DataFrame], market: pd.DataFrame, strategies: dict,
             if j is not None:
                 p.last_px = d["close"][j]
             val += p.qty * p.last_px
+        return val
+
+    def mark_at_open(i_time) -> float:
+        """Equity at the OPEN of bar i_time: what the bot can really know when it buys."""
+        val = cash
+        for p in open_pos.values():
+            d = data[p.symbol]
+            j = d["pos"].get(i_time)
+            val += p.qty * (d["open"][j] if j is not None else p.last_px)
         return val
 
     for t in timeline:
@@ -149,7 +159,7 @@ def run(prices: dict[str, pd.DataFrame], market: pd.DataFrame, strategies: dict,
                 stop = strat.initial_stop(row, entry_px)
                 if not np.isfinite(stop) or stop <= 0 or stop >= entry_px:
                     continue
-                equity_now = mark(t) if open_pos else cash
+                equity_now = mark_at_open(t)   # fix: SKEPTIC day-3 bug 1 (was marked at the close)
                 risk_usdt = equity_now * cfg["risk_per_trade_pct"] / 100 * strat.RISK_FRACTION
                 per_unit = (entry_px - stop) + (entry_px + stop) * (fee + cost)
                 qty = min(risk_usdt / per_unit, cash / (entry_px * (1 + fee)))

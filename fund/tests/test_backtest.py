@@ -110,3 +110,20 @@ def test_no_look_ahead_future_bars_dont_change_past(cfg, patch_regime):
     done = part.trades[part.trades.reason != "end of test"]
     pd.testing.assert_frame_equal(full.trades.iloc[:len(done)].reset_index(drop=True),
                                   done.reset_index(drop=True))
+
+
+def test_entry_sizing_cannot_see_this_bars_close(cfg, patch_regime):
+    """SKEPTIC day-3 bug 1: sizing at bar t's open must not depend on bar t's close."""
+    def run_with_close(px):
+        a = bars([100.0] * 12)
+        a.loc[6, ["close", "low"]] = [px, min(px, 99.9)]
+        a.loc[6, "low"] = 99.9            # keep A's stop untouched; only the close moves
+        b = bars([100.0] * 12)
+        s = dummy(signal_at=[2], stop_pct=0.30, target_pct=0.5)
+        sb = dummy(signal_at=[5], stop_pct=0.03, target_pct=0.5)
+        strat = {"calm": s, "ranging": s, "nervous": s, "free fall": dummy(signal_at=[])}
+        data = backtest.prepare({"A": a, "B": b}, a, strat)
+        data["B"]["sig"] = backtest.prepare({"B": b}, a, {"ranging": sb})["B"]["sig"] | {}
+        r = backtest.run({"A": a, "B": b}, a, strat, cfg, prepared=data)
+        return r.trades.set_index("symbol").qty.get("B")
+    assert run_with_close(100.0) == run_with_close(50.0)

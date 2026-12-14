@@ -1,0 +1,108 @@
+{
+  "pnl_recon_max_abs_err": 0.0,
+  "final_equity_minus_200_plus_sum_pnl": -1.4210854715202004e-13,
+  "same_bar_exits_by_reason": {
+    "stop": 5,
+    "target": 1
+  },
+  "stops_worse_than_minus_1_2R": 0,
+  "worst_trade_r": -0.9969552134171367,
+  "best_trade_r": 9.156125723707406,
+  "target_exits_in_entry_bar": 1,
+  "stop_fills_outside_bar_range_or_above_open": 0,
+  "target_fills_outside_bar": 0,
+  "entries_with_raw_free_fall": 8,
+  "entries_with_raw_free_fall_pnl": -4.334297248218306,
+  "entries_with_raw_free_fall_by_year": {
+    "2018": 2,
+    "2019": 1,
+    "2021": 3,
+    "2022": 2
+  },
+  "entries_in_effective_free_fall_or_unknown": 0,
+  "regime_share_BTCUSDT": {
+    "free fall": 0.4132,
+    "ranging": 0.3489,
+    "calm": 0.1413,
+    "nervous": 0.0867,
+    "unknown": 0.0098
+  },
+  "regime_share_ETHUSDT": {
+    "free fall": 0.5159,
+    "ranging": 0.3084,
+    "nervous": 0.1,
+    "calm": 0.0658,
+    "unknown": 0.0098
+  },
+  "brake_calls": {
+    "ok": 235,
+    "rejected": 13,
+    "halt": 0,
+    "reasons": {
+      "order value": 13
+    }
+  },
+  "brake_ok_equals_trades": true,
+  "truncation_test_real_data": "identical",
+  "no_lookahead_variant": {
+    "return": 0.05534294440584242,
+    "cagr": 0.006038500203927599,
+    "sharpe": 0.11797379704802623,
+    "max_drawdown": -0.1579310738942683,
+    "trades": 235.0,
+    "win_rate": 0.4085106382978723,
+    "avg_r": 0.040523248628940314,
+    "halts": [
+      "2022-11-09 04:00:00+00:00"
+    ]
+  },
+  "baseline": {
+    "return": 0.05599627974334176,
+    "cagr": 0.00610809006032853,
+    "sharpe": 0.11893350893144011,
+    "max_drawdown": -0.15748445674925604,
+    "trades": 235.0,
+    "win_rate": 0.4085106382978723,
+    "avg_r": 0.04052324862894044,
+    "halts": [
+      "2022-11-09 04:00:00+00:00"
+    ]
+  },
+  "latch_off_full": {
+    "return": -0.10595910261780961,
+    "cagr": -0.012440141569150298,
+    "sharpe": -0.10312911415256783,
+    "max_drawdown": -0.29764784362779106,
+    "trades": 435.0,
+    "win_rate": 0.38620689655172413,
+    "avg_r": -0.01395463613088119
+  },
+  "latch_off_double_slip": {
+    "return": -0.19471609276565938,
+    "cagr": -0.023913434673749956,
+    "sharpe": -0.2504332519065933,
+    "max_drawdown": -0.3468605269536853,
+    "trades": 436.0,
+    "win_rate": 0.37844036697247707,
+    "avg_r": -0.04013059441410256
+  },
+  "bh_btc_full": {
+    "return": 2.557639013452915,
+    "cagr": 0.1523938750290541,
+    "sharpe": 0.5467270529119299,
+    "max_drawdown": -0.8118477145881701
+  },
+  "latch_off_total_pnl": -21.191820523561685,
+  "latch_off_total_pnl_without_year": {
+    "2018": 2.433114476458769,
+    "2019": -65.79092316600517,
+    "2020": -43.765063544577714,
+    "2021": -4.53598831742989,
+    "2022": -5.069868728407382,
+    "2023": -8.740527021292875,
+    "2024": -20.610134764696756,
+    "2025": -20.843310329355788,
+    "2026": -2.6118627931866634
+  },
+  "latch_off_total_pnl_without_best_3_trades": -57.10367902018167
+}
