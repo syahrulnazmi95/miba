@@ -47,6 +47,8 @@ def daily_report(cfg: dict, log_dir: Path = LOG_DIR, now: datetime | None = None
                        for r in y.itertuples()) or "  - none"
     fixes = json.loads(FIXES_FILE.read_text()) if FIXES_FILE.exists() else []
     waiting = "\n".join(f"  {i + 1}. {f}" for i, f in enumerate(fixes)) or "  nothing"
+    if not cfg.get("watch_only", True):
+        return _paper_report(cfg, log_dir, now, regime_line, passed, verdict, waiting)
     return (f"DAILY REPORT {now:%Y-%m-%d} (WATCH-ONLY, {cfg.get('strategy_version')})\n"
             f"REGIME: {regime_line}\n"
             f"YESTERDAY: {len(y)} would-be trades, $0 real P&L (no orders are sent)\n{trades}\n"
@@ -80,3 +82,32 @@ def night_shift(cfg: dict, log_dir: Path = LOG_DIR, now: datetime | None = None,
     lines.append(f"- errors: {len(e24)}")
     lines.append("Fix proposals (max 3, with backtest before/after) come from the lead; reply \"apply N\" or \"skip\".")
     return "\n".join(lines)
+
+
+def _paper_report(cfg, log_dir, now, regime_line, passed, verdict, waiting, state_dir=None) -> str:
+    from .config import STATE_DIR
+    from .brake import is_halted
+    state_dir = state_dir or STATE_DIR
+    tr = _last_24h(_read(log_dir / "trades.csv"), now)
+    eq = _read(log_dir / "equity.csv")
+    ledger = json.loads((state_dir / "paper_ledger.json").read_text()) if (state_dir / "paper_ledger.json").exists() else None
+    start = (state_dir / "paper_started.txt").read_text().strip() if (state_dir / "paper_started.txt").exists() else None
+    days = (now - datetime.fromisoformat(start)).days if start else 0
+    sells = tr[tr.side == "SELL"] if not tr.empty else tr
+    pnl = float(pd.to_numeric(sells["pnl"], errors="coerce").sum()) if not sells.empty else 0.0
+    lines = "\n".join(f"  - {r.side} {r.symbol} @ {r.price:.6g}" + (f" P&L ${float(r.pnl):+.2f} ({r.reason})" if r.side == "SELL" else "")
+                      for r in tr.itertuples()) or "  - none"
+    equity = float(eq["equity"].iloc[-1]) if not eq.empty else float(cfg["starting_capital_usdt"])
+    peak = ledger["peak_equity"] if ledger else equity
+    day0 = ledger["day_start_equity"] if ledger else equity
+    dd, day_loss = 1 - equity / peak, 1 - equity / day0
+    pos = "\n".join(f"  - {k}: in @ {v['entry']:.6g}, stop {v['stop']:.6g}, {v['bars_held']} bars"
+                     for k, v in (ledger or {}).get("positions", {}).items()) or "  - none"
+    return (f"DAILY REPORT {now:%Y-%m-%d} (PAPER, {cfg.get('strategy_version')}, day {days} of 30)\n"
+            f"REGIME: {regime_line}\n"
+            f"YESTERDAY: {len(tr)} fills, realised P&L ${pnl:+.2f} (pretend money)\n{lines}\n"
+            f"EQUITY: ${equity:.2f}  PEAK: ${peak:.2f}  OPEN:\n{pos}\n"
+            f"BRAKE DISTANCE: drawdown {dd:.1%} of 15%, today {max(day_loss, 0):.1%} of 3%"
+            f"{'  ** HALTED **' if is_halted() else ''}\n"
+            f"EXAM: {'PASSED' if passed else 'NOT passed'}: {verdict}\n"
+            f"WAITING ON YOU:\n{waiting}")

@@ -62,9 +62,11 @@ def todays_universe(cfg: dict, version: str, state_dir: Path = STATE_DIR, fetch=
     return symbols
 
 
-def cycle(cfg: dict, notifier, now: datetime | None = None, fetch=feed,
-          log_dir: Path = LOG_DIR, state_dir: Path = STATE_DIR, symbols: list[str] | None = None) -> dict:
-    now = now or datetime.now(timezone.utc)
+def scan(cfg: dict, notifier, now: datetime, fetch=feed, log_dir: Path = LOG_DIR,
+         state_dir: Path = STATE_DIR, symbols: list[str] | None = None, extra: list[str] = ()) -> dict:
+    """Read the market once: regimes, per-coin data and ranked buy candidates. Shared by
+    watch-only and paper mode. `extra` = coins to fetch even if not in today's universe
+    (open paper positions)."""
     version = cfg.get("strategy_version", "v1")
     strats = load_all(version)
     symbols = symbols if symbols is not None else todays_universe(cfg, version, state_dir, fetch)
@@ -82,15 +84,15 @@ def cycle(cfg: dict, notifier, now: datetime | None = None, fetch=feed,
     append_csv(log_dir / "regime.csv", {"time": f"{last_close:%Y-%m-%d %H:%M}", "market": market,
                                          "line": regime.explain(btc, "MARKET (BTC)")})
 
-    exam_ok, exam_verdict = gate.exam_passed(version=version)
-    candidates = []
-    for sym in symbols:
+    frames, candidates = {"BTCUSDT": btc}, []
+    for sym in list(dict.fromkeys(list(symbols) + list(extra))):
         try:
             df = btc if sym == "BTCUSDT" else fetch.klines(sym, "4h", BARS, now=now)
         except Exception as e:                       # one bad coin must not stop the cycle
             append_csv(log_dir / "errors.csv", {"time": now.isoformat(), "symbol": sym, "error": repr(e)[:200]})
             continue
-        if len(df) < 300 or df.open_time.iloc[-1] != btc.open_time.iloc[-1]:
+        frames[sym] = df
+        if sym not in symbols or len(df) < 300 or df.open_time.iloc[-1] != btc.open_time.iloc[-1]:
             continue
         eff = regime.more_cautious(regime.next_bar(df), market)
         if eff in ("free fall", "unknown"):
@@ -102,35 +104,58 @@ def cycle(cfg: dict, notifier, now: datetime | None = None, fetch=feed,
         row = ind.iloc[-1]
         score = float(row["score"]) if "score" in ind.columns else float(df.quote_volume.iloc[-1])
         candidates.append((score, sym, eff, strat, row, float(df.close.iloc[-1])))
+    candidates.sort(key=lambda c: -c[0])
+    return {"btc": btc, "last_close": last_close, "market": market, "prev": prev, "frames": frames,
+            "candidates": candidates, "strats": strats, "version": version, "coins": len(symbols)}
 
+
+def size(cfg: dict, strat, row, px: float, equity: float) -> tuple[float, float]:
+    """(qty, stop) for 1% risk x the strategy's RISK_FRACTION, fees and slippage included."""
+    stop = strat.initial_stop(row, px)
+    risk = equity * cfg["risk_per_trade_pct"] / 100 * strat.RISK_FRACTION
+    cost = cfg["fee_rate_per_side"] + cfg["slippage_per_side"]
+    per_unit = (px - stop) + (px + stop) * cost if stop == stop and stop < px else float("nan")
+    qty = min(risk / per_unit, equity / px) if per_unit == per_unit and per_unit > 0 else 0.0
+    return qty, stop
+
+
+def regime_line(s: dict) -> list[str]:
+    if s["prev"] is not None and s["prev"] != s["market"]:
+        return [f"REGIME CHANGE: market {s['prev'].upper()} -> {s['market'].upper()}\n"
+                f"{regime.explain(s['btc'], 'BTC')}"]
+    return []
+
+
+def cycle(cfg: dict, notifier, now: datetime | None = None, fetch=feed,
+          log_dir: Path = LOG_DIR, state_dir: Path = STATE_DIR, symbols: list[str] | None = None) -> dict:
+    """WATCH-ONLY: log what the bot would buy. No broker, no orders."""
+    now = now or datetime.now(timezone.utc)
+    s = scan(cfg, notifier, now, fetch, log_dir, state_dir, symbols)
+    if s.get("stale"):
+        return s
+    exam_ok, exam_verdict = gate.exam_passed(version=s["version"])
     equity = float(cfg["starting_capital_usdt"])
     acct = Account(equity=equity, peak_equity=equity, day_start_equity=equity, open_symbols=())
     signals = []
-    for score, sym, eff, strat, row, px in sorted(candidates, key=lambda c: -c[0])[: cfg["max_open_trades"]]:
-        stop = strat.initial_stop(row, px)
-        risk = equity * cfg["risk_per_trade_pct"] / 100 * strat.RISK_FRACTION
-        cost = cfg["fee_rate_per_side"] + cfg["slippage_per_side"]
-        per_unit = (px - stop) + (px + stop) * cost if stop == stop and stop < px else float("nan")
-        qty = min(risk / per_unit, equity / px) if per_unit == per_unit and per_unit > 0 else 0.0
+    for score, sym, eff, strat, row, px in s["candidates"][: cfg["max_open_trades"]]:
+        qty, stop = size(cfg, strat, row, px, equity)
         order = Order(symbol=sym, side="BUY", qty=qty, entry_price=px, stop_price=stop if stop == stop else None,
-                      data_time=last_close.to_pydatetime())
+                      data_time=s["last_close"].to_pydatetime())
         verdict = brake.check(order, acct, cfg, now=now, halt_file=brake.HALT_FILE)
-        sig = {"time": f"{last_close:%Y-%m-%d %H:%M}", "symbol": sym, "regime": eff, "version": version,
+        sig = {"time": f"{s['last_close']:%Y-%m-%d %H:%M}", "symbol": sym, "regime": eff, "version": s["version"],
                "would_buy_at": round(px, 8), "stop": round(stop, 8) if stop == stop else "", "qty": round(qty, 8),
                "usdt": round(qty * px, 2), "brake": "ok" if verdict.ok else "; ".join(verdict.reasons),
                "exam": "passed" if exam_ok else "NOT passed", "action": "WATCH ONLY: no order sent"}
         append_csv(log_dir / "signals.csv", sig)
         signals.append(sig)
 
-    lines = []
-    if prev is not None and prev != market:
-        lines.append(f"REGIME CHANGE: market {prev.upper()} -> {market.upper()}\n{regime.explain(btc, 'BTC')}")
-    for s in signals:
-        lines.append(f"WOULD BUY {s['symbol']} ~{s['would_buy_at']} stop {s['stop']} (${s['usdt']}) "
-                     f"[{s['regime']}] brake: {s['brake']}. Exam {s['exam']}. No order sent.")
+    lines = regime_line(s)
+    for g in signals:
+        lines.append(f"WOULD BUY {g['symbol']} ~{g['would_buy_at']} stop {g['stop']} (${g['usdt']}) "
+                     f"[{g['regime']}] brake: {g['brake']}. Exam {g['exam']}. No order sent.")
     if lines:
         notifier.send("WATCH-ONLY\n" + "\n".join(lines))
-    return {"market": market, "signals": signals, "coins": len(symbols), "exam": exam_verdict}
+    return {"market": s["market"], "signals": signals, "coins": s["coins"], "exam": exam_verdict}
 
 
 def next_cycle_time(now: datetime) -> datetime:
@@ -145,16 +170,26 @@ def main(argv=None) -> int:
     ap.add_argument("--once", action="store_true")
     a = ap.parse_args(argv)
     cfg = load_config()
-    if not cfg.get("watch_only", True):
-        raise SystemExit("This version only supports watch_only: true. No broker is connected.")
+    if not cfg.get("watch_only", True) and cfg.get("mode") != "paper":
+        raise SystemExit("Only watch_only or paper mode exist. There is no live broker in this version.")
     from .notify import Telegram
     tg = Telegram()
+
+    def run_cycle(c, now=None):
+        if c.get("watch_only", True):
+            return cycle(c, tg, now)
+        if c.get("mode") != "paper":
+            raise SystemExit("mode must be paper: no live broker exists")
+        from . import paper
+        return paper.cycle(c, tg, now)
+
     if a.once:
-        print(json.dumps(cycle(cfg, tg), default=str, indent=2))
+        print(json.dumps(run_cycle(cfg), default=str, indent=2))
         return 0
 
     tz = ZoneInfo(cfg.get("timezone", "UTC"))
-    tg.send(f"Fund bot started in WATCH-ONLY mode ({cfg.get('strategy_version')}). No orders will be sent.")
+    label = "WATCH-ONLY mode. No orders" if cfg.get("watch_only", True) else "PAPER mode. Pretend money only, no real orders"
+    tg.send(f"Fund bot started in {label} ({cfg.get('strategy_version')}).")
     due = next_cycle_time(datetime.now(timezone.utc))
     start_local = datetime.now(timezone.utc).astimezone(tz)
     hm = start_local.strftime("%H:%M")                 # don't fire today's reports just because we started late
@@ -164,7 +199,7 @@ def main(argv=None) -> int:
         try:
             now = datetime.now(timezone.utc)
             if now >= due:
-                cycle(load_config(), tg, now)
+                run_cycle(load_config(), now)
                 due = next_cycle_time(now)
             local = now.astimezone(tz)
             if local.strftime("%H:%M") >= cfg["daily_report"] and sent["report"] != local.date():

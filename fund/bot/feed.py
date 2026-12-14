@@ -67,3 +67,8 @@ def daily_volume_table(symbols: list[str], days: int = 130, workers: int = 8) ->
     with ThreadPoolExecutor(workers) as pool:
         cols = dict(pool.map(one, symbols))
     return pd.DataFrame(cols).sort_index()
+
+
+def price(symbol: str) -> float:
+    """Latest traded price right now."""
+    return float(_get("/api/v3/ticker/price", symbol=symbol)["price"])

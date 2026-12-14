@@ -74,7 +74,18 @@ Telegram should say **"Fund bot started in WATCH-ONLY mode"**.
 | Stop it | `systemctl stop fund-bot` |
 | Restart after the drawdown brake | `cd /home/fund/miba && sudo -u fund .venv/bin/python -m fund.bot.restart` |
 
+## Switching from watch-only to PAPER (pretend money, real prices)
+Paper mode needs a passed exam for the strategy version in `fund/config.yaml` (v2 has one).
+1. Ask Claude to "start paper". It sets `watch_only: false` (with `mode: paper`) in git.
+2. On the server:
+
+        cd /home/fund/miba && sudo -u fund git pull && systemctl restart fund-bot
+
+Telegram says **"Fund bot started in PAPER mode"**. The 30-day paper clock starts at the first
+paper cycle (`fund/state/paper_started.txt`). Every buy and sell goes to Telegram and to
+`fund/logs/trades.csv`, and the ledger is in `fund/state/paper_ledger.json`.
+
 ## What it never does
 Send orders, hold API keys, move money out of your account, or switch itself to paper or live.
-Paper trading needs a passed exam and a broker connector (not built yet). Live needs 30 paper
-days and you typing "go live".
+There is no live (real money) connector yet. Live needs 30 paper days, a live connector
+reviewed by RISK, and you typing "go live".

@@ -87,7 +87,8 @@ def test_reports_from_logs(cfg, tmp_path):
     assert "AAAUSDT" in night and "since signal" in night
 
 
-def test_refuses_to_start_outside_watch_only(monkeypatch):
-    monkeypatch.setattr(watch, "load_config", lambda: {**load_config(), "watch_only": False})
+def test_refuses_live_mode(monkeypatch):
+    """No live broker exists: watch_only off + mode live must refuse to start."""
+    monkeypatch.setattr(watch, "load_config", lambda: {**load_config(), "watch_only": False, "mode": "live"})
     with pytest.raises(SystemExit):
         watch.main(["--once"])
