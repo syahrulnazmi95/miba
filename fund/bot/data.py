@@ -133,10 +133,21 @@ def save(df: pd.DataFrame, symbol: str, interval: str) -> Path:
     return path
 
 
+SPLICE_JUMP = 20.0   # a bar-to-bar price change of 20x or more = a different coin re-using the ticker
+
+
+def drop_splices(df: pd.DataFrame) -> pd.DataFrame:
+    """Keep only the data after the last splice (e.g. LUNA: Terra Classic -> Terra 2.0, or a
+    redenomination). Found by SKEPTIC 2026-12-14. Treating the old coin as history would be wrong."""
+    ratio = (df["open"] / df["close"].shift(1)).abs()
+    jumps = df.index[(ratio >= SPLICE_JUMP) | (ratio <= 1 / SPLICE_JUMP)]
+    return df.loc[jumps[-1]:].reset_index(drop=True) if len(jumps) else df
+
+
 def load(symbol: str, interval: str = "4h") -> pd.DataFrame:
     df = pd.read_csv(DATA_DIR / interval / f"{symbol}.csv.gz")
     df["open_time"] = pd.to_datetime(df["open_time"], utc=True)
-    return df
+    return drop_splices(df)
 
 
 def main(argv=None) -> int:

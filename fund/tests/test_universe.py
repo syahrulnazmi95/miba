@@ -32,3 +32,12 @@ def test_volume_today_does_not_count_today():
     vol.iloc[-1] = 1e12                                     # ...except a spike on the last day
     u = universe.build(vol, load_config())
     assert "AAAUSDT" not in u[days[-1].date()]
+
+
+def test_ticker_reuse_splice_is_cut():
+    from fund.bot.data import drop_splices
+    t = pd.date_range("2022-05-01", periods=6, freq="4h", tz="UTC")
+    df = pd.DataFrame({"open_time": t, "open": [1, 1, 0.00005, 8.6, 8.7, 8.8],
+                       "close": [1, 0.00005, 0.00005, 8.6, 8.7, 8.8]})
+    out = drop_splices(df)
+    assert out["open"].iloc[0] == 8.6 and len(out) == 3

@@ -1,0 +1,4 @@
+stitched base: return +2.5068 sharpe 1.0120 maxdd -0.1936
+stitched 2x slip: return +2.2301 sharpe 0.9561 maxdd -0.1997
+stitched BTC B&H: return +10.8289 sharpe 0.8180 maxdd -0.7675
+trades 732 vs exam CSV 732; identical symbols and pnl: True

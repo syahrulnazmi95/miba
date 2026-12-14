@@ -20,8 +20,9 @@ from .config import FUND_DIR
 EXAM_STATUS = FUND_DIR / "reports" / "exam_status.json"
 
 
-def exam_passed(path: Path = EXAM_STATUS, version: str | None = None) -> tuple[bool, str]:
+def exam_passed(path: Path | None = None, version: str | None = None) -> tuple[bool, str]:
     """The bot refuses to trade (paper or live) until the latest exam of ITS strategy version says PASS."""
+    path = path or EXAM_STATUS
     try:
         s = json.loads(path.read_text())
     except (OSError, ValueError):
@@ -42,7 +43,7 @@ class Notifier(Protocol):
 
 
 def submit(order: Order, account: Account, cfg: dict, broker: Broker, notifier: Notifier,
-           halt_file: Path = brake.HALT_FILE, now=None, exam_file: Path = EXAM_STATUS) -> BrakeResult:
+           halt_file: Path = brake.HALT_FILE, now=None, exam_file: Path | None = None) -> BrakeResult:
     passed, verdict = exam_passed(exam_file, cfg.get("strategy_version", "v1"))
     if not passed and not order.closes_position:
         result = BrakeResult(ok=False, order=order, reasons=(f"exam not passed ({verdict}): bot refuses to trade",))

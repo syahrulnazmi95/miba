@@ -1,0 +1,4 @@
+base: as exam  return +2.5068 sharpe 1.0120 maxdd -0.1936 | with $200 start point  return +2.5029 sharpe 1.0111 maxdd -0.1936
+x2: as exam  return +2.2301 sharpe 0.9561 maxdd -0.1997 | with $200 start point  return +2.2246 sharpe 0.9548 maxdd -0.1997
+bh: as exam  return +10.8289 sharpe 0.8180 maxdd -0.7675 | with $200 start point  return +10.8735 sharpe 0.8186 maxdd -0.7682
+BTC curve first point per window (should be 200 if entry costs counted): 199.70, 199.70, 199.70 ...

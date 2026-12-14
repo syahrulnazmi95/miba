@@ -27,6 +27,14 @@ def fake_fetch(frames):
 NOW = pd.Timestamp("2026-12-14 04:01:30", tz="UTC").to_pydatetime()
 
 
+@pytest.fixture(autouse=True)
+def failed_exam(tmp_path, monkeypatch):
+    from fund.bot import gate
+    f = tmp_path / "exam_status.json"
+    f.write_text('{"passed": false, "verdict": "FAIL: test", "version": "v2"}')
+    monkeypatch.setattr(gate, "EXAM_STATUS", f)
+
+
 @pytest.fixture
 def cfg():
     c = load_config()
@@ -43,7 +51,7 @@ def test_signals_logged_with_brake_and_no_order(cfg, tmp_path):
     assert out["signals"], "a steady uptrend should give v2 a buy signal"
     s = out["signals"][0]
     assert s["action"] == "WATCH ONLY: no order sent"
-    assert s["exam"] == "NOT passed"                 # v2 has no passed exam yet
+    assert s["exam"] == "NOT passed"                 # test exam file says FAIL
     assert float(s["stop"]) < float(s["would_buy_at"])
     assert (tmp_path / "signals.csv").exists() and "WOULD BUY" in m.messages[0]
 

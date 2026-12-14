@@ -1,0 +1,22 @@
+trades: 732 ; symbols with no filter today (delisted/renamed): []
+trades checked: 732
+min notional values seen: {5.0: 673, 1.0: 54, 10.0: 5}
+qty below minQty after rounding: 0
+size lost to step rounding: median 0.212%, mean 0.782%, max 11.555%
+trades losing >5% of size to rounding: 23 ; >10%: 2
+by symbol, worst rounding:
+symbol
+FILUSDT     0.1156
+TWTUSDT     0.1148
+BANDUSDT    0.0978
+SANDUSDT    0.0803
+BNBUSDT     0.0789
+ZECUSDT     0.0749
+entry below Binance minNotional after rounding: 0
+EXIT below Binance minNotional (sell would be rejected, coin left as dust): 3
+      symbol                 entry_time   n_in  n_out  min_notional reason    pnl
+238  BCHUSDT  2021-04-22 12:00:00+00:00  5.692  4.524           5.0   stop -1.256
+266  FILUSDT  2021-09-09 16:00:00+00:00  5.451  4.612           5.0   stop -0.961
+441  INJUSDT  2024-01-09 00:00:00+00:00  5.918  4.970           5.0   stop -0.981
+exits below $6 (whole CSV, unrounded): 37
+total pnl on checked trades: as tested +303.75, with qty rounded down +302.50

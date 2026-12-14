@@ -199,9 +199,10 @@ def test_gate_refuses_when_no_exam(order, account, cfg, halt_file, tmp_path):
     assert not r.ok and b.placed == []
 
 
-def test_real_exam_status_blocks_today(order, account, cfg, halt_file):
-    """Today's committed exam result is a FAIL, so the real gate must refuse."""
-    assert gate.exam_passed()[0] is False
+def test_real_exam_status_blocks_config_version(cfg):
+    """The committed exam pass is for v2; the config still runs v1, so the real gate must refuse."""
+    assert cfg["strategy_version"] == "v1"
+    assert gate.exam_passed(version=cfg["strategy_version"])[0] is False
 
 
 def test_gate_refuses_exam_of_other_version(order, account, cfg, halt_file, tmp_path):

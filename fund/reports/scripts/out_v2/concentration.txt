@@ -1,0 +1,103 @@
+trades 732, total pnl +303.75, gross wins +856.11, gross losses -552.36
+top 1 trades: +37.35 = 12.3% of net pnl, 4.4% of gross wins; net without them +266.40
+top 5 trades: +141.06 = 46.4% of net pnl, 16.5% of gross wins; net without them +162.69
+top 10 trades: +220.83 = 72.7% of net pnl, 25.8% of gross wins; net without them +82.92
+top 20 trades: +338.95 = 111.6% of net pnl, 39.6% of gross wins; net without them -35.20
+top 44 trades: +516.60 = 170.1% of net pnl, 60.3% of gross wins; net without them -212.85
+top 10 trades:
+        symbol strategy                entry_time                 exit_time        pnl          r  bars       reason              window
+230    XRPUSDT  ranging 2021-03-24 20:00:00+00:00 2021-04-13 20:00:00+00:00  37.350548  17.317571   120         time  2021-01 to 2021-07
+260    SOLUSDT  ranging 2021-08-13 08:00:00+00:00 2021-09-02 08:00:00+00:00  33.208666  14.379120   120         time  2021-07 to 2022-01
+420    BTCUSDT  ranging 2023-10-16 04:00:00+00:00 2023-11-05 04:00:00+00:00  27.138630  13.595895   120         time  2023-07 to 2024-01
+197    BTCUSDT  ranging 2020-12-12 20:00:00+00:00 2020-12-31 20:00:00+00:00  22.311805   9.524895   115  end of test  2020-07 to 2021-01
+358     OPUSDT  ranging 2023-01-07 04:00:00+00:00 2023-01-27 04:00:00+00:00  21.055018  10.527509   120         time  2023-01 to 2023-07
+577  PENGUUSDT  ranging 2025-07-03 04:00:00+00:00 2025-07-23 04:00:00+00:00  19.883962   9.881206   120         time  2025-07 to 2026-01
+708    ETHUSDT  ranging 2026-08-18 20:00:00+00:00 2026-09-01 16:00:00+00:00  16.510507   8.968147    83         stop  2026-07 to 2026-12
+183    ETHUSDT  ranging 2020-11-04 20:00:00+00:00 2020-11-24 20:00:00+00:00  15.161177   7.502638   120         time  2020-07 to 2021-01
+509   DOGEUSDT  nervous 2024-11-04 20:00:00+00:00 2024-11-24 20:00:00+00:00  14.152366  14.337404   120         time  2024-07 to 2025-01
+184    LTCUSDT  ranging 2020-11-05 04:00:00+00:00 2020-11-25 04:00:00+00:00  14.054161   6.932156   120         time  2020-07 to 2021-01
+
+by reason:
+               n         pnl    mean_r  max_bars
+reason                                          
+end of test   15   33.434429  1.030288       115
+stop         673  -89.991027 -0.088350       119
+time          44  360.307660  4.639545       120
+
+bars held stats:
+count    732.000000
+mean      36.678962
+std       33.614690
+min        0.000000
+25%       10.000000
+50%       24.000000
+75%       52.000000
+max      120.000000
+time exits bars value counts: {120: 44}
+non-time exits with bars>120: 0
+trades with bars > 120: 0
+time exits: wall-clock bars between entry and exit (min/max): 120.0 120.0
+
+coins traded: 93 ; top 3 coins pnl 195.16 = 64.3% of net
+net without BTCUSDT trades: 200.76 ; without BTC+ETH: 147.47
+coins with positive pnl: 34 negative: 59
+            n      pnl    win
+symbol                       
+BTCUSDT    66  102.995  0.470
+ETHUSDT    52   53.285  0.404
+SOLUSDT    29   38.883  0.310
+ZECUSDT    13   25.693  0.769
+XRPUSDT    23   24.044  0.348
+BNBUSDT    52   22.008  0.423
+LTCUSDT    27   19.842  0.407
+DOGEUSDT   21   17.175  0.429
+PENGUUSDT   3   15.441  0.333
+FTMUSDT     5   12.851  0.600
+
+by exit year:
+             n     pnl
+exit_time             
+2019       107   41.68
+2020        93   66.72
+2021        92  137.85
+2022        66  -34.85
+2023        76   75.53
+2024        87   -1.17
+2025       101    9.11
+2026       110    8.89
+
+by window ($, each window starts at $200):
+                     n    pnl  time_pnl
+window                                 
+2019-01 to 2019-07  79  67.47      0.00
+2019-07 to 2020-01  28 -25.79      0.00
+2020-01 to 2020-07  41   7.94     12.23
+2020-07 to 2021-01  52  58.77     40.58
+2021-01 to 2021-07  55  39.59     48.30
+2021-07 to 2022-01  37  98.25     86.11
+2022-01 to 2022-07  27 -14.63      3.13
+2022-07 to 2023-01  39 -20.22      0.00
+2023-01 to 2023-07  43  17.55     38.66
+2023-07 to 2024-01  33  57.98     56.75
+2024-01 to 2024-07  47 -16.68      0.71
+2024-07 to 2025-01  40  15.51     35.81
+2025-01 to 2025-07  51 -16.16     11.34
+2025-07 to 2026-01  50  25.28     19.88
+2026-01 to 2026-07  58  11.39      0.00
+2026-07 to 2026-12  52  -2.51      6.79
+
+entry notional $:  {'count': 732.0, 'mean': 21.83, 'std': 17.34, 'min': 6.02, '25%': 9.21, '50%': 17.18, '75%': 26.96, 'max': 122.13}
+entries below $5: 0   exits below $5: 1
+entries below $6: 0   exits below $6: 37
+entries below $10: 206   exits below $10: 194
+entries below $15: 311   exits below $15: 318
+smallest 5 entries:
+      symbol                entry_time  notional_in  notional_out reason
+208  ETHUSDT 2021-01-23 08:00:00+00:00     6.016725      6.349300   stop
+441  INJUSDT 2024-01-09 00:00:00+00:00     6.054510      5.084472   stop
+102  VETUSDT 2019-11-17 12:00:00+00:00     6.061032      6.173850   stop
+669  TONUSDT 2026-05-07 04:00:00+00:00     6.062715      5.170838   stop
+238  BCHUSDT 2021-04-22 12:00:00+00:00     6.072595      4.827262   stop
+per-trade risk $ (pnl/r) describe: {'count': 732.0, 'mean': 1.736, 'std': 0.528, 'min': 0.899, '25%': 1.123, '50%': 1.917, '75%': 2.062, 'max': 2.938}
+worst trade in R: -0.998 ; trades worse than -1.2R: 0
+same-bar entry/exit (bars==0): 5
