@@ -1,0 +1,62 @@
+# ============================================================
+#  MY FUND: plain-English config (version 1)
+#  Every agent and the bot read this file. Change a value here,
+#  never inside the code. Lines starting with # are notes.
+# ============================================================
+
+owner_answers:            # your 5 intake answers, word for word
+  market:     "Top 200 crypto coins and Binance Alpha on 4H candles"
+  broker:     "Binance"
+  capital:    "$200 at 1% risk"
+  holding:    "Intraday to a few days"
+  never:      "Trade in all market conditions, with a strict strategy"
+
+mode: paper               # paper | live. Only "go live" from you changes this.
+
+# ---------- MARKET ----------
+exchange: binance_spot    # spot only: you own the coin, nothing borrowed
+quote_currency: USDT
+timeframe: 4h             # one bar = 4 hours, 6 bars a day
+universe:
+  rule: "Top 200 Binance spot USDT pairs by 30-day trading volume, measured on the day itself"
+  exclude: [stablecoins, leveraged tokens (UP/DOWN), wrapped coins, coins listed under 90 days]
+  min_daily_volume_usdt: 5000000   # thinner coins have too much slippage
+  recheck_every: 7 days
+binance_alpha: watch_only # logged and scored, never traded in v1 (see notes in the playbook)
+
+# ---------- MONEY ----------
+starting_capital_usdt: 200
+risk_per_trade_pct: 1.0        # $2 lost when a stop is hit
+max_open_trades: 3             # at most $6 at risk at once
+max_trades_per_coin: 1
+min_order_usdt: 6              # Binance minimum is about $5, plus a margin
+
+# ---------- HOLDING ----------
+min_hold: "none: intraday exits allowed"
+max_hold_bars: 18              # 18 x 4h = 3 days, then exit at market
+
+# ---------- EMERGENCY BRAKE ----------
+brake:
+  max_drawdown_pct: 15         # equity below $170 = full stop until you restart by hand
+  max_daily_loss_pct: 3        # down $6 today = no new trades until 00:00 UTC
+  max_risk_per_trade_pct: 1
+  stop_required: true          # no order goes out without a stop attached
+  max_data_age_minutes: 10     # stale price feed = no trading
+
+# ---------- NEVER ----------
+never:
+  - leverage, margin or futures
+  - short selling (spot cannot short; falling markets are handled by staying out)
+  - withdrawals by the bot (API key has trading only)
+  - any order that skips the brake check
+  - Binance Alpha tokens (v1)
+  - invented prices, fills or profits
+
+# ---------- SCHEDULE (your time zone, set below) ----------
+timezone: "UTC"                # CHANGE ME to your city, e.g. "Europe/London"
+daily_report: "08:00"
+night_shift: "02:00"
+
+# ---------- GOING LIVE ----------
+paper_days_required: 30
+go_live_phrase: "go live"
