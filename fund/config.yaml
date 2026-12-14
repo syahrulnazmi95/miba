@@ -13,14 +13,14 @@ owner_answers:            # your 5 intake answers, word for word
 
 mode: paper               # paper | live. Only "go live" from you changes this.
 watch_only: true          # true = log what the bot WOULD do, send no orders at all (owner, 2026-12-14)
-strategy_version: v1      # which strategy set the bot runs; it must have passed the exam
+strategy_version: v2      # trend-hold (owner: "switch to v2", 2026-12-14). Must have passed the exam.
 
 # ---------- MARKET ----------
 exchange: binance_spot    # spot only: you own the coin, nothing borrowed
 quote_currency: USDT
 timeframe: 4h             # one bar = 4 hours, 6 bars a day
 universe:
-  rule: "Top 200 Binance spot USDT pairs by 30-day trading volume, measured on the day itself"
+  rule: "v2: top 20 (v1: top 200) Binance spot USDT pairs by 30-day trading volume, measured on the day itself"
   exclude: [stablecoins, leveraged tokens (UP/DOWN), wrapped coins, coins listed under 90 days]
   min_daily_volume_usdt: 5000000   # thinner coins have too much slippage
   recheck_every: 7 days
@@ -35,7 +35,7 @@ min_order_usdt: 6              # Binance minimum is about $5, plus a margin
 
 # ---------- HOLDING ----------
 min_hold: "none: intraday exits allowed"
-max_hold_bars: 18              # 18 x 4h = 3 days, then exit at market
+max_hold_bars: 18              # v1 only. v2 holds up to 120 bars (20 days), set in fund/strategies/v2/core.py
 
 # ---------- EMERGENCY BRAKE ----------
 brake:

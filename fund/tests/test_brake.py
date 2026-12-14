@@ -22,9 +22,9 @@ def halt_file(tmp_path):
 
 
 @pytest.fixture
-def exam_ok(tmp_path):
+def exam_ok(tmp_path, cfg):
     f = tmp_path / "exam_status.json"
-    f.write_text('{"passed": true, "verdict": "PASS", "version": "v1"}')
+    f.write_text('{"passed": true, "verdict": "PASS", "version": "%s"}' % cfg["strategy_version"])
     return f
 
 
@@ -199,10 +199,11 @@ def test_gate_refuses_when_no_exam(order, account, cfg, halt_file, tmp_path):
     assert not r.ok and b.placed == []
 
 
-def test_real_exam_status_blocks_config_version(cfg):
-    """The committed exam pass is for v2; the config still runs v1, so the real gate must refuse."""
-    assert cfg["strategy_version"] == "v1"
-    assert gate.exam_passed(version=cfg["strategy_version"])[0] is False
+def test_real_config_runs_a_passed_version(cfg):
+    """The config must name the strategy version whose exam passed (v2 since 2026-12-14)."""
+    assert cfg["strategy_version"] == "v2"
+    assert gate.exam_passed(version=cfg["strategy_version"])[0] is True
+    assert gate.exam_passed(version="v1")[0] is False
 
 
 def test_gate_refuses_exam_of_other_version(order, account, cfg, halt_file, tmp_path):
