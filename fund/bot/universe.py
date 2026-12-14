@@ -49,7 +49,7 @@ def daily_volumes(data_dir: Path = DATA_DIR / "1d") -> pd.DataFrame:
     return pd.DataFrame(cols).sort_index()
 
 
-def build(vol: pd.DataFrame, cfg: dict) -> dict:
+def build(vol: pd.DataFrame, cfg: dict, top_n: int = TOP_N) -> dict:
     """{date -> set(symbols)} using only data from days before each date."""
     bases = {s[:-4] for s in vol.columns}
     keep = [s for s in vol.columns if not is_excluded(s, bases)]
@@ -59,7 +59,7 @@ def build(vol: pd.DataFrame, cfg: dict) -> dict:
     min_vol = cfg["universe"]["min_daily_volume_usdt"]
     eligible = avg.where((age >= MIN_LISTING_DAYS) & (avg >= min_vol))
     ranks = eligible.rank(axis=1, ascending=False, method="first")
-    top = ranks <= TOP_N
+    top = ranks <= top_n
     return {d.date(): set(row.index[row]) for d, row in top.iterrows()}
 
 

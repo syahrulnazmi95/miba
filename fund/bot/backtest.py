@@ -10,6 +10,9 @@ How a bar is simulated (no peeking):
   - Daily-loss brake: no new entries for the rest of the UTC day.
     Drawdown brake: no new entries for the rest of the run (logged as a HALT).
   - Exchange lot-size rounding is ignored (small effect at this account size).
+  - When more coins signal than there are free slots, the highest `score` column wins
+    (if the strategy provides one), else the most traded coin.
+  - A strategy may set MAX_HOLD_BARS to override config max_hold_bars.
 """
 from __future__ import annotations
 
@@ -158,7 +161,7 @@ def run(prices: dict[str, pd.DataFrame], market: pd.DataFrame, strategies: dict,
             if j is None and t > d["t"][-1]:
                 close_position(p, p.last_px, t, "delisted")
                 continue
-            if j is not None and p.bars_held >= max_hold:
+            if j is not None and p.bars_held >= getattr(strategies[p.strategy], "MAX_HOLD_BARS", max_hold):
                 close_position(p, d["open"][j], t, "time")
 
         # 2) entries at this bar's open, from signals at the previous close
@@ -170,7 +173,9 @@ def run(prices: dict[str, pd.DataFrame], market: pd.DataFrame, strategies: dict,
                 if universe is not None and sym not in universe.get(today.date(), ()):
                     continue
                 d = data[sym]
-                candidates.append((d["qv"][j - 1], sym, reg, j))
+                ind = d["ind"][reg]
+                rank = ind["score"].iloc[j - 1] if "score" in ind.columns else d["qv"][j - 1]
+                candidates.append((rank, sym, reg, j))
             for _, sym, reg, j in sorted(candidates, reverse=True):
                 if len(open_pos) >= cfg["max_open_trades"]:
                     break

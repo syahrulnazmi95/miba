@@ -67,3 +67,33 @@ def test_fix4_ranging_is_off_everywhere():
     assert not r.entry(r.indicators(df)).any()
     ind = n.indicators(df)
     assert not (n.entry(ind) & (ind["source"] == "ranging")).any()
+
+
+# ---------- v2 trend-hold ----------
+V2 = load_all("v2")
+
+
+@pytest.mark.parametrize("name", list(V2))
+def test_v2_contract_and_no_look_ahead(name):
+    s, df = V2[name], walk(1500)
+    assert s.NAME == name
+    full = s.indicators(df)
+    part = s.indicators(df.iloc[:1100])
+    pd.testing.assert_frame_equal(full.iloc[:1100], part, check_exact=False, rtol=1e-9)
+
+
+def test_v2_max_hold_follows_tuning():
+    from fund.strategies.v2 import core
+    old = core.MAX_HOLD_BARS
+    try:
+        core.MAX_HOLD_BARS = 77
+        assert all(getattr(V2[n], "MAX_HOLD_BARS") == 77 for n in ("calm", "ranging", "nervous"))
+    finally:
+        core.MAX_HOLD_BARS = old
+
+
+def test_v2_signals_and_score():
+    s, df = V2["calm"], walk(3000)
+    ind = s.indicators(df)
+    assert "score" in ind and s.entry(ind).sum() > 0
+    assert V2["nervous"].RISK_FRACTION == 0.5 and not V2["free fall"].entry(V2["free fall"].indicators(df)).any()

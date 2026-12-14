@@ -24,7 +24,7 @@ def halt_file(tmp_path):
 @pytest.fixture
 def exam_ok(tmp_path):
     f = tmp_path / "exam_status.json"
-    f.write_text('{"passed": true, "verdict": "PASS"}')
+    f.write_text('{"passed": true, "verdict": "PASS", "version": "v1"}')
     return f
 
 
@@ -202,3 +202,11 @@ def test_gate_refuses_when_no_exam(order, account, cfg, halt_file, tmp_path):
 def test_real_exam_status_blocks_today(order, account, cfg, halt_file):
     """Today's committed exam result is a FAIL, so the real gate must refuse."""
     assert gate.exam_passed()[0] is False
+
+
+def test_gate_refuses_exam_of_other_version(order, account, cfg, halt_file, tmp_path):
+    f = tmp_path / "exam_status.json"
+    f.write_text('{"passed": true, "verdict": "PASS", "version": "v2"}')
+    b, n = FakeBroker(), FakeNotifier()
+    r = gate.submit(order, account, {**cfg, "strategy_version": "v1"}, b, n, halt_file=halt_file, now=NOW, exam_file=f)
+    assert not r.ok and b.placed == []

@@ -12,6 +12,8 @@ owner_answers:            # your 5 intake answers, word for word
   never:      "Trade in all market conditions, with a strict strategy"
 
 mode: paper               # paper | live. Only "go live" from you changes this.
+watch_only: true          # true = log what the bot WOULD do, send no orders at all (owner, 2026-12-14)
+strategy_version: v1      # which strategy set the bot runs; it must have passed the exam
 
 # ---------- MARKET ----------
 exchange: binance_spot    # spot only: you own the coin, nothing borrowed

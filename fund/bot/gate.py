@@ -20,12 +20,14 @@ from .config import FUND_DIR
 EXAM_STATUS = FUND_DIR / "reports" / "exam_status.json"
 
 
-def exam_passed(path: Path = EXAM_STATUS) -> tuple[bool, str]:
-    """The bot refuses to trade (paper or live) until the latest exam says PASS."""
+def exam_passed(path: Path = EXAM_STATUS, version: str | None = None) -> tuple[bool, str]:
+    """The bot refuses to trade (paper or live) until the latest exam of ITS strategy version says PASS."""
     try:
         s = json.loads(path.read_text())
     except (OSError, ValueError):
         return False, "no exam result found: run python3 -m fund.bot.exam"
+    if version is not None and s.get("version", "v1") != version:
+        return False, f"latest exam is for {s.get('version', 'v1')}, bot is set to {version}"
     return bool(s.get("passed")), s.get("verdict", "unknown")
 
 
@@ -41,7 +43,7 @@ class Notifier(Protocol):
 
 def submit(order: Order, account: Account, cfg: dict, broker: Broker, notifier: Notifier,
            halt_file: Path = brake.HALT_FILE, now=None, exam_file: Path = EXAM_STATUS) -> BrakeResult:
-    passed, verdict = exam_passed(exam_file)
+    passed, verdict = exam_passed(exam_file, cfg.get("strategy_version", "v1"))
     if not passed and not order.closes_position:
         result = BrakeResult(ok=False, order=order, reasons=(f"exam not passed ({verdict}): bot refuses to trade",))
         broker.cancel_open_entry_orders()
