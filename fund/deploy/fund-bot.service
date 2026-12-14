@@ -1,0 +1,15 @@
+[Unit]
+Description=One-person fund bot (WATCH-ONLY: sends no orders)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=fund
+WorkingDirectory=/home/fund/miba
+EnvironmentFile=/etc/fund-bot.env
+ExecStart=/home/fund/miba/.venv/bin/python -m fund.bot.watch
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

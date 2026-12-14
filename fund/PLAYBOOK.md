@@ -15,7 +15,8 @@ Status: **Day 4: exam FAILED (2026-12-14). Bot refuses to trade. No real money.*
 | Strategies | `fund/strategies/` | v1 (ranging off, fix 4) |
 | Exam results | `fund/reports/exam_2026-12-14.md` | FAIL: return/risk 0.44 vs BTC 0.82 |
 | Trade refusal on failed exam | `fund/bot/gate.py` | done |
-| Bot + server + Telegram | `fund/bot/`, `fund/DEPLOY.md` | Day 6 |
+| Watch-only bot + Telegram + reports | `fund/bot/watch.py`, `report.py`, `feed.py` | done, tested on live data |
+| Server setup guide | `fund/DEPLOY.md` | done |
 | Paper trading starts | | Day 7 |
 
 ## Team map

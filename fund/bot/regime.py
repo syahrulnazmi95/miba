@@ -114,6 +114,15 @@ def effective(coin: pd.DataFrame, market: pd.DataFrame) -> pd.Series:
     return pd.Series(pick, index=c.index)
 
 
+def next_bar(df: pd.DataFrame) -> str:
+    """Confirmed regime for the bar that opens after the last CLOSED bar in df."""
+    return confirm(raw_labels(features(df))).iloc[-1]
+
+
+def more_cautious(a: str, b: str) -> str:
+    return a if CAUTION[a] >= CAUTION[b] else b
+
+
 def explain(df: pd.DataFrame, name: str) -> str:
     """One line: the regime for the NEXT bar and why, with the real numbers."""
     f = features(df).iloc[-1]
