@@ -10,7 +10,7 @@ Label each bar with one of four regimes, and explain today's label in one line.
 
 ## The rules (no others)
 For each closed bar, using **only bars before it**:
-- **free fall**: close below the 200-bar average AND down more than 15% from the 30-bar high.
+- **free fall**: close below the 200-bar average AND EITHER down 15%+ from the 30-bar high OR the 50-bar average is below the 200-bar average (fix 1, applied by owner 2026-12-14).
 - **nervous**: not free fall, AND 14-bar ATR% is in the top 20% of the past 2190 bars (1 year).
 - **calm**: not the above, AND close above the 50-bar average, the 50-bar above the 200-bar, and ADX(14) above 25.
 - **ranging**: everything else.

@@ -71,11 +71,11 @@ def test_effective_picks_more_cautious():
 
 
 @pytest.mark.skipif(not (DATA_DIR / "4h" / "BTCUSDT.csv.gz").exists(), reason="run the data download first")
-@pytest.mark.xfail(strict=True, reason="FIX 1 pending owner: v1 rules label 60% of the 2022 crash 'ranging'")
 def test_real_btc_2022_bear_market_is_flagged():
     from fund.bot.data import load
     lab = regime.label(load("BTCUSDT")).set_index("open_time").confirmed_label
     crash = lab.loc["2022-05-05":"2022-06-30"]       # LUNA collapse + June capitulation
-    assert crash.isin(["free fall", "nervous"]).mean() > 0.5
-    bull = lab.loc["2020-10-15":"2021-01-10"]         # the late-2020 run-up
-    assert (bull == "calm").mean() > 0.4
+    assert crash.isin(["free fall", "nervous"]).mean() > 0.9
+    for a, b in [("2020-10-15", "2021-01-10"), ("2024-10-01", "2024-12-15")]:   # bull runs
+        bull = lab.loc[a:b]
+        assert (bull == "free fall").mean() < 0.05, f"fix 1 must not shut the bot out of the {a} bull run"

@@ -6,6 +6,7 @@ before it: features are computed on closes up to bar t-1, then applied to bar t.
 
 Raw rules, checked in this order on each closed bar:
   free fall : close < 200-bar average AND close at least 15% below the 30-bar high
+              OR close < 200-bar average AND 50-bar average < 200-bar average (fix 1)
   nervous   : 14-bar ATR% in the top 20% of its own last 2190 bars (1 year of 4h)
   calm      : close > 50-bar avg > 200-bar avg AND ADX(14) > 25
   ranging   : everything else
@@ -65,7 +66,9 @@ def raw_labels(f: pd.DataFrame) -> pd.Series:
     out = pd.Series("ranging", index=f.index, dtype=object)
     calm = (f.close > f.sma_fast) & (f.sma_fast > f.sma_slow) & (f.adx > ADX_TREND)
     nervous = f.atr_rank >= VOL_PCTILE
-    free_fall = (f.close < f.sma_slow) & (f.drop_from_high >= FREEFALL_DROP)
+    crash = (f.close < f.sma_slow) & (f.drop_from_high >= FREEFALL_DROP)
+    bear_trend = (f.close < f.sma_slow) & (f.sma_fast < f.sma_slow)   # fix 1, owner applied 2026-12-14
+    free_fall = crash | bear_trend
     out[calm] = "calm"
     out[nervous] = "nervous"
     out[free_fall] = "free fall"
