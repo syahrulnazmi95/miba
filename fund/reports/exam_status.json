@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-14",
+  "date": "2026-12-15",
   "version": "v2",
   "passed": true,
   "verdict": "PASS",
-  "fund_sharpe": 1.012,
+  "fund_sharpe": 1.008,
   "btc_sharpe": 0.818
 }

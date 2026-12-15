@@ -15,7 +15,7 @@ Status: **v2 trend-hold passed the exam (SKEPTIC: passes, with caveats). PAPER m
 | Strategies | `fund/strategies/` | v1 (ranging off, fix 4) |
 | Exam results | `fund/reports/exam_2026-12-14.md` | FAIL: return/risk 0.44 vs BTC 0.82 |
 | Trade refusal on failed exam | `fund/bot/gate.py` | done |
-| v2 trend-hold exam | `fund/reports/exam_2026-12-14_v2.md` | PASS, 1.01 vs BTC 0.82; worst drop -19% vs -77% |
+| v2 trend-hold exam | `fund/reports/exam_2026-12-15_v2.md` (re-run, stablecoin fix) | PASS, 1.01 vs BTC 0.82; worst drop -18% vs -77% |
 | SKEPTIC on v2 | `fund/reports/skeptic_v2_2026-12-14.md` | passes, with caveats |
 | Paper broker | `fund/bot/paper.py` | ON (owner: "start paper", 2026-12-14) |
 | Watch-only bot + Telegram + reports | `fund/bot/watch.py`, `report.py`, `feed.py` | done, tested on live data |
