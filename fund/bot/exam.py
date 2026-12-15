@@ -121,7 +121,8 @@ def main(argv=None) -> int:
     TUNED = importlib.import_module(spec["module"])
     GRID = spec["grid"]
     cfg = load_config()
-    universe = universe_mod.build(universe_mod.daily_volumes(), cfg, top_n=spec["top_n"])
+    universe = universe_mod.build(universe_mod.daily_volumes(), cfg, top_n=spec["top_n"],
+                                  closes=universe_mod.daily_closes())
     symbols = sorted(set().union(*(v for d, v in universe.items() if d.year >= 2018)) | {"BTCUSDT"})
     prices = {s: load(s) for s in symbols if (DATA_DIR / "4h" / f"{s}.csv.gz").exists()}
     btc = prices["BTCUSDT"]

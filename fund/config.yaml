@@ -24,7 +24,7 @@ universe:
   exclude: [stablecoins, leveraged tokens (UP/DOWN), wrapped coins, coins listed under 90 days]
   min_daily_volume_usdt: 5000000   # thinner coins have too much slippage
   recheck_every: 7 days
-binance_alpha: watch_only # logged and scored, never traded in v1 (see notes in the playbook)
+binance_alpha: not_traded # NOT traded and NOT yet monitored: no Alpha data feed is built (corrected 2026-12-15)
 
 # ---------- MONEY ----------
 starting_capital_usdt: 200

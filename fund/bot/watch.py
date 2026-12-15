@@ -52,13 +52,14 @@ def todays_universe(cfg: dict, version: str, state_dir: Path = STATE_DIR, fetch=
     today = date.today().isoformat()
     if cache.exists():
         c = json.loads(cache.read_text())
-        if c.get("date") == today and c.get("version") == version:
+        if c.get("date") == today and c.get("version") == version and c.get("rules") == universe.RULES_VERSION:
             return c["symbols"]
-    vol = fetch.daily_volume_table(fetch.usdt_symbols())
-    u = universe.build(vol, cfg, top_n=TOP_N[version])
+    vol, closes = fetch.daily_tables(fetch.usdt_symbols())
+    u = universe.build(vol, cfg, top_n=TOP_N[version], closes=closes)
     symbols = sorted(u[max(u)])
     state_dir.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps({"date": today, "version": version, "symbols": symbols}))
+    cache.write_text(json.dumps({"date": today, "version": version, "symbols": symbols,
+                                 "rules": universe.RULES_VERSION}))
     return symbols
 
 

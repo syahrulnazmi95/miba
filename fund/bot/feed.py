@@ -59,14 +59,17 @@ def usdt_symbols() -> list[str]:
                   if s["quoteAsset"] == "USDT" and s["status"] == "TRADING" and s.get("isSpotTradingAllowed", True))
 
 
-def daily_volume_table(symbols: list[str], days: int = 130, workers: int = 8) -> pd.DataFrame:
-    """Wide table of daily USDT volume, the same shape fund.bot.universe.build() expects."""
+def daily_tables(symbols: list[str], days: int = 130, workers: int = 8) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Wide tables of daily USDT volume and daily close, the shapes fund.bot.universe.build() expects."""
     def one(sym):
         df = klines(sym, "1d", bars=days)
-        return sym, pd.Series(df["quote_volume"].to_numpy(), index=df["open_time"].dt.normalize())
+        idx = df["open_time"].dt.normalize()
+        return sym, (pd.Series(df["quote_volume"].to_numpy(), index=idx), pd.Series(df["close"].to_numpy(), index=idx))
     with ThreadPoolExecutor(workers) as pool:
-        cols = dict(pool.map(one, symbols))
-    return pd.DataFrame(cols).sort_index()
+        got = dict(pool.map(one, symbols))
+    vol = pd.DataFrame({s: v[0] for s, v in got.items()}).sort_index()
+    close = pd.DataFrame({s: v[1] for s, v in got.items()}).sort_index()
+    return vol, close
 
 
 def price(symbol: str) -> float:

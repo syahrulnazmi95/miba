@@ -41,3 +41,23 @@ def test_ticker_reuse_splice_is_cut():
                        "close": [1, 0.00005, 0.00005, 8.6, 8.7, 8.8]})
     out = drop_splices(df)
     assert out["open"].iloc[0] == 8.6 and len(out) == 3
+
+
+def test_price_pegged_coin_is_excluded_without_a_name():
+    days = pd.date_range("2026-01-01", periods=150, freq="D", tz="UTC")
+    vol = pd.DataFrame({"UUSDT": 4e7, "AAAUSDT": 1e7}, index=days)
+    rng = np.random.default_rng(0)
+    closes = pd.DataFrame({"UUSDT": 1 + rng.normal(0, 0.0005, 150),               # stuck at $1
+                           "AAAUSDT": np.exp(np.cumsum(rng.normal(0, 0.03, 150)))}, index=days)
+    u = universe.build(vol, load_config(), top_n=20, closes=closes)
+    last = u[days[-1].date()]
+    assert "AAAUSDT" in last and "UUSDT" not in last
+
+
+def test_real_u_coin_is_excluded_today():
+    from fund.bot.data import DATA_DIR
+    import pytest
+    if not (DATA_DIR / "1d" / "UUSDT.csv.gz").exists():
+        pytest.skip("daily data not downloaded")
+    u = universe.build(universe.daily_volumes(), load_config(), top_n=20, closes=universe.daily_closes())
+    assert all("UUSDT" not in v for d, v in u.items() if d.year == 2026)
