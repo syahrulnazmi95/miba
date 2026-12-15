@@ -59,7 +59,7 @@ never:
   - invented prices, fills or profits
 
 # ---------- SCHEDULE (your time zone, set below) ----------
-timezone: "UTC"                # CHANGE ME to your city, e.g. "Europe/London"
+timezone: "Asia/Kuala_Lumpur"  # owner, 2026-12-15 (UTC+8)
 daily_report: "08:00"
 night_shift: "02:00"
 
