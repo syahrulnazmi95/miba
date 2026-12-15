@@ -1,6 +1,6 @@
 # My One-Person Crypto Fund: Playbook
 
-Status: **v2 trend-hold passed the exam (SKEPTIC: passes, with caveats). Bot set to PAPER mode (v2). 30-day clock starts at the first cycle on your server. No real money.**
+Status: **v2 trend-hold passed the exam (SKEPTIC: passes, with caveats). PAPER mode (v2) LIVE ON SERVER since 2026-12-15 (DigitalOcean Singapore). 30-day paper clock running. No real money.**
 
 | Part | Where | Status |
 |---|---|---|
