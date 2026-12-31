@@ -13,3 +13,9 @@
   - `free_fall.py`: re-exports v1 `free_fall` (no entries, stop tightens to close - 1 ATR).
 - Why: owner asked to "re-strategize by using this paper"; RULES.md fixes the rules. No parameter
   was tuned; v1 and v2 files are unchanged.
+
+## 2026-12-31: exam result (the one pre-registered attempt): FAIL, not used
+Return/risk 0.75 vs BTC 0.82 (v2: 1.01). Double slippage 0.64. Worst drop -18.0% (v2 -17.8%).
+Return +137% vs v2 +261% on the same exam, 781 trades. Report: fund/reports/exam_2026-12-31_v3.md.
+Ranking by steady gains (mean/std) passed over the big, jumpy winners that pay for trend-following.
+Rules are not re-tuned on this data (that would be curve-fitting). v2 stays the traded version.
