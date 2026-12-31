@@ -46,6 +46,8 @@ VERSIONS = {
            "grid": {"EMA_LEN": [15, 20, 25], "STOP_ATR": [1.5, 2.0, 2.5]}},
     "v2": {"module": "fund.strategies.v2.core", "top_n": 20,
            "grid": {"MOMENTUM_BARS": [90, 180, 360], "TRAIL_ATR": [3, 4, 5]}},
+    "v3": {"module": "fund.strategies.v3.core", "top_n": 20,
+           "grid": {"MOMENTUM_BARS": [90, 180, 360], "TRAIL_ATR": [3, 4, 5]}},
 }
 TEST_START, TEST_MONTHS, TRAIN_YEARS = "2019-01-01", 6, 2
 WARMUP_DAYS = 200                                                 # indicator history before a window
@@ -172,7 +174,10 @@ def main(argv=None) -> int:
         checks["6. return/risk with double slippage beats buy-and-hold BTC"] = S2["sharpe"] > B["sharpe"]
     verdict = "PASS" if all(checks.values()) else "FAIL: " + "; ".join(k for k, ok in checks.items() if not ok)
     write_report(table, trades, S, S2, B, checks, verdict, clean, len(prices))
-    (FUND_DIR / "reports" / "exam_status.json").write_text(json.dumps({
+    # The gate reads exam_status.json. Only the version the config trades may write it, so an
+    # exam of a candidate version can never switch off (or on) the running bot.
+    name = "exam_status.json" if VERSION == cfg.get("strategy_version") else f"exam_status_{VERSION}.json"
+    (FUND_DIR / "reports" / name).write_text(json.dumps({
         "date": date.today().isoformat(), "version": VERSION, "passed": verdict == "PASS", "verdict": verdict,
         "fund_sharpe": round(S["sharpe"], 3), "btc_sharpe": round(B["sharpe"], 3)}, indent=2) + "\n")
     print(verdict)

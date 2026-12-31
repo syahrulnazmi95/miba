@@ -20,6 +20,7 @@ REGIME_FILES = {"calm": "calm", "ranging": "ranging", "nervous": "nervous", "fre
 
 
 def load_all(version: str = "v1") -> dict:
-    """v1 = the files in this folder. v2 = fund/strategies/v2/ (trend-hold, see v2/RULES.md)."""
+    """v1 = the files in this folder. v2 = fund/strategies/v2/ (trend-hold, see v2/RULES.md).
+    v3 = fund/strategies/v3/ (paper-momentum, see v3/RULES.md)."""
     pkg = "fund.strategies" if version == "v1" else f"fund.strategies.{version}"
     return {regime: import_module(f"{pkg}.{mod}") for regime, mod in REGIME_FILES.items()}
