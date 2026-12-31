@@ -67,6 +67,9 @@ def prepare(prices: dict[str, pd.DataFrame], market: pd.DataFrame, strategies: d
             regimes: dict | None = None) -> dict:
     """Per coin: price arrays, effective regime per bar, and each strategy's signals."""
     regimes = regimes or regimes_for(prices, market)
+    for s in strategies.values():                   # strategies that score against BTC (v4)
+        if hasattr(s, "set_market"):
+            s.set_market(market)
     out = {}
     for sym, df in prices.items():
         df = df.reset_index(drop=True)

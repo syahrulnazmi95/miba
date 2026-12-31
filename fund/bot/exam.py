@@ -48,6 +48,8 @@ VERSIONS = {
            "grid": {"MOMENTUM_BARS": [90, 180, 360], "TRAIL_ATR": [3, 4, 5]}},
     "v3": {"module": "fund.strategies.v3.core", "top_n": 20,
            "grid": {"MOMENTUM_BARS": [90, 180, 360], "TRAIL_ATR": [3, 4, 5]}},
+    "v4": {"module": "fund.strategies.v4.core", "top_n": 20,
+           "grid": {"MOMENTUM_BARS": [90, 180, 360], "TRAIL_ATR": [3, 4, 5]}},
 }
 TEST_START, TEST_MONTHS, TRAIN_YEARS = "2019-01-01", 6, 2
 WARMUP_DAYS = 200                                                 # indicator history before a window
