@@ -15,3 +15,9 @@
   - `free_fall.py`: re-exports v1 `free_fall` (no entries, stop tightens to close - 1 ATR).
 - Why: owner said "lock in rules" on 2026-12-31 (see RULES.md). No parameter was tuned;
   v1, v2 and v3 files are unchanged. The live bot is NOT wired to set_market yet (RULES.md).
+
+## 2026-12-31: exam result (the one pre-registered attempt): FAIL, not used
+Return/risk 0.77 vs BTC 0.82 (v2: 1.01). Double slippage 0.69. Worst drop -19.4% (v2 -17.8%).
+Return +156% vs v2 +261%, 832 trades, 88% of windows without a halt (v2 94%).
+Removing BTC's part of the move left fewer long-running winners (29 time-stop exits vs v2's 46).
+Not re-tuned on this data. v2 stays the traded version. The live bot was not wired for v4.
